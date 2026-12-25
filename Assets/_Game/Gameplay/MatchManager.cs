@@ -9,9 +9,18 @@ public class MatchManager : MonoBehaviour
     public Footballer Owner { get; private set; }
     public float HeldTime => Time.time - takenAt;
 
-    readonly Score score = new Score();
+    Score score = new Score();
     readonly KeyboardInput keyboard = new KeyboardInput();
     Footballer controlled, lastKicker;
+    enum State { Kickoff, Playing, HalfTime, End }
+    State state;
+    float stateUntil, timeLeft;
+    int half = 1, side = 1;
+    bool paused;
+    string message = "";
+
+    // Sens d'attaque : inversé à la mi-temps.
+    public float Dir(int team) => (team == 0 ? 1 : -1) * side;
     Transform referee, marker;
     float takenAt, kickedAt;
 
@@ -49,6 +58,45 @@ public class MatchManager : MonoBehaviour
         cam.transform.position = new Vector3(0, 24, -22);
         cam.transform.LookAt(Vector3.zero);
         cam.fieldOfView = 55;
+        NewMatch();
+    }
+
+    void NewMatch()
+    {
+        var s = new Score();
+        score = s;
+        half = 1;
+        if (side < 0) SwapSides();
+        timeLeft = config.halfDuration;
+        Kickoff(0, "Coup d'envoi !");
+    }
+
+    void SwapSides()
+    {
+        side = -side;
+        foreach (var p in players) p.home.x = -p.home.x;
+    }
+
+    void Kickoff(int team, string text)
+    {
+        state = State.Kickoff; stateUntil = Time.time + 2f; message = text;
+        Owner = null; lastKicker = null; controlled = null;
+        SetBallFree(true);
+        Ball.linearVelocity = Vector3.zero; Ball.angularVelocity = Vector3.zero;
+        Ball.position = Ball.transform.position = Vector3.up * 0.3f;
+        foreach (var p in players) Place(p, p.home);
+        var taker = players.Find(p => p.team == team && !p.keeper);
+        Place(taker, new Vector3(-Dir(team) * 0.8f, 0, 0));
+        taker.facing = Vector3.right * Dir(team);
+    }
+
+    void Place(Footballer p, Vector3 pos)
+    {
+        p.body.position = p.transform.position = pos + Vector3.up;
+        p.body.linearVelocity = Vector3.zero;
+        p.transform.localScale = Vector3.one;
+        p.lunging = false; p.stunUntil = 0;
+        p.facing = Vector3.right * Dir(p.team);
     }
 
     void BuildField()
@@ -92,32 +140,119 @@ public class MatchManager : MonoBehaviour
         return best;
     }
 
-    void Update() => keyboard.Poll();
+    void Update()
+    {
+        keyboard.Poll();
+        var k = UnityEngine.InputSystem.Keyboard.current;
+        if (k != null && k.escapeKey.wasPressedThisFrame && state != State.End)
+        {
+            paused = !paused;
+            Time.timeScale = paused ? 0 : 1;
+            keyboard.Clear();
+        }
+    }
 
     void FixedUpdate()
     {
-        controlled = Owner != null && Owner.team == 0 ? Owner : Closest(0, Ball.position);
+        if (state != State.Playing) { Wait(); return; }
+
+        timeLeft -= Time.fixedDeltaTime;
+        if (timeLeft <= 0)
+        {
+            state = half == 1 ? State.HalfTime : State.End;
+            stateUntil = Time.time + 4f;
+            message = half == 1 ? "Mi-temps" : "Fin du match";
+            return;
+        }
+
         var human = keyboard.Read();
+        Select(human.change);
 
         foreach (var p in players)
         {
             bool isHuman = p == controlled;
             var cmd = isHuman ? human : TeamAI.Decide(p, this);
+            if (p.lunging) { Lunge(p); continue; }
+            if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
+            if (p.keeper && Dive(p)) continue;
+            p.transform.localScale = Vector3.one;
             p.Move(cmd.move, p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeed);
             if (Owner == p && (cmd.shoot || cmd.pass)) Kick(p, cmd.shoot);
+            else if (cmd.tackle && Owner != p && !p.keeper)
+            {
+                p.lunging = true;
+                p.lungeUntil = Time.time + config.tackleTime;
+            }
         }
 
         TakeBall();
-        if (Owner != null) Ball.position = Owner.transform.position + Owner.facing * 0.9f + Vector3.down * 0.7f;
+        if (Owner != null)
+        {
+            Vector3 pos = Owner.transform.position + Owner.facing * 0.9f + Vector3.down * 0.7f;
+            pos.z = Mathf.Clamp(pos.z, -config.width / 2 + 0.3f, config.width / 2 - 0.3f);
+            Ball.position = pos;
+        }
         CheckGoal();
+    }
+
+    void Wait()
+    {
+        keyboard.Clear();
+        foreach (var p in players) p.body.linearVelocity = Vector3.zero;
+        if (!Ball.isKinematic) Ball.linearVelocity = Vector3.zero;
+        if (state == State.End || Time.time < stateUntil) return;
+        if (state == State.Kickoff) { state = State.Playing; message = ""; return; }
+        half = 2;
+        SwapSides();
+        timeLeft = config.halfDuration;
+        Kickoff(1, "2e mi-temps");
+    }
+
+    void Select(bool change)
+    {
+        if (Owner != null && Owner.team == 0) controlled = Owner;
+        else if (controlled == null) controlled = Closest(0, Ball.position);
+        else if (change) controlled = Closest(0, Ball.position, controlled);
+    }
+
+    void Lunge(Footballer p)
+    {
+        p.Move(p.facing, config.tackleSpeed);
+        Vector3 d = p.transform.position - Ball.position; d.y = 0;
+        if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach)
+        {
+            Owner.stunUntil = Time.time + 0.5f;
+            Owner = p; takenAt = Time.time;
+            p.lunging = false;
+        }
+        else if (Time.time >= p.lungeUntil)
+        {
+            p.lunging = false;
+            if (Owner != p) p.stunUntil = Time.time + config.tackleStun;
+        }
+    }
+
+    // Plongeon quand un ballon rapide arrive vers le but.
+    bool Dive(Footballer k)
+    {
+        if (Owner != null || Time.time - kickedAt < config.keeperReaction) return false;
+        Vector3 v = Ball.linearVelocity, b = Ball.position, pos = k.transform.position;
+        if (v.x * Dir(k.team) > -6f || Mathf.Abs(b.x - pos.x) > 8f) return false;
+        float t = Mathf.Max(0, (pos.x - b.x) / v.x);
+        float z = b.z + v.z * t;
+        if (Mathf.Abs(z) > config.goalWidth / 2 + 0.5f) return false;
+        float gap = z - pos.z;
+        k.body.linearVelocity = Vector3.forward * Mathf.Clamp(gap * 10f, -config.diveSpeed, config.diveSpeed);
+        k.transform.localScale = new Vector3(1, 1, Mathf.Abs(gap) > 0.4f ? 1.8f : 1f);
+        return true;
     }
 
     void TakeBall()
     {
         foreach (var p in players)
         {
-            if (p == Owner || (p == lastKicker && Time.time - kickedAt < 0.35f)) continue;
-            if (Owner != null && (Owner.team == p.team || Owner.keeper || HeldTime < config.protectTime)) continue;
+            if (p == Owner || Time.time < p.stunUntil || p.lunging && Owner != null || (p == lastKicker && Time.time - kickedAt < 0.35f)) continue;
+            if (Owner != null && (!p.keeper || Owner.team == p.team || Owner.keeper || HeldTime < config.protectTime)) continue;
             Vector3 d = p.transform.position - Ball.position; d.y = 0;
             if (d.magnitude > config.controlRadius) continue;
             Owner = p; takenAt = Time.time;
@@ -132,7 +267,7 @@ public class MatchManager : MonoBehaviour
         if (!shoot)
         {
             // Passe vers le coéquipier le mieux placé dans la direction du regard.
-            float best = float.MinValue; float forward = p.team == 0 ? 1 : -1;
+            float best = float.MinValue; float forward = Dir(p.team);
             foreach (var mate in players)
             {
                 if (mate.team != p.team || mate == p || mate.keeper) continue;
@@ -164,18 +299,9 @@ public class MatchManager : MonoBehaviour
     {
         Vector3 b = Ball.position;
         if (Mathf.Abs(b.x) < config.length / 2 + 0.3f || Mathf.Abs(b.z) > config.goalWidth / 2) return;
-        score.Goal(b.x > 0 ? 0 : 1);
-        Owner = null; lastKicker = null;
-        SetBallFree(true);
-        Ball.linearVelocity = Vector3.zero; Ball.angularVelocity = Vector3.zero;
-        Ball.position = Vector3.up * 0.3f;
-        Ball.transform.position = Ball.position;
-        foreach (var p in players)
-        {
-            p.body.position = p.home + Vector3.up;
-            p.transform.position = p.body.position;
-            p.body.linearVelocity = Vector3.zero;
-        }
+        int scorer = b.x * Dir(0) > 0 ? 0 : 1;
+        score.Goal(scorer);
+        Kickoff(1 - scorer, "BUT !");
     }
 
     void LateUpdate()
@@ -188,6 +314,10 @@ public class MatchManager : MonoBehaviour
     void OnGUI()
     {
         var style = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(0, 10, Screen.width, 40), $"BALLE CHARI  |  BLEUS {score.Blue} - {score.Red} ROUGES", style);
+        int sec = Mathf.CeilToInt(Mathf.Max(0, timeLeft));
+        GUI.Label(new Rect(0, 10, Screen.width, 40), $"BALLE CHARI  |  BLEUS {score.Blue} - {score.Red} ROUGES  |  MT{half}  {sec / 60}:{sec % 60:00}", style);
+        GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), paused ? "PAUSE (Échap)" : message, style);
+        if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 80, Screen.height * 0.4f, 160, 45), "Rejouer"))
+            NewMatch();
     }
 }

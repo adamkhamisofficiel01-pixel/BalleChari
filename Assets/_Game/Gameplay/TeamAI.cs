@@ -7,7 +7,7 @@ public static class TeamAI
     {
         var c = new PlayerCommand();
         var cfg = m.config;
-        float dir = p.team == 0 ? 1 : -1;
+        float dir = m.Dir(p.team);
         Vector3 goal = new Vector3(dir * cfg.length / 2, 0, 0);
         Vector3 ball = Flat(m.Ball.position);
 
@@ -18,8 +18,16 @@ public static class TeamAI
             c.move = (goal - Flat(p.transform.position)).normalized;
             if (m.HeldTime < 0.4f) return c;
             if (!p.keeper && toGoal < 12f) { p.facing = (goal + Vector3.forward * Random.Range(-2.5f, 2.5f) - Flat(p.transform.position)).normalized; c.move = Vector3.zero; c.shoot = true; }
-            else if (p.keeper || pressed || m.HeldTime > 2.5f) c.pass = true;
+            else if ((p.keeper && m.HeldTime > 0.8f) || (!p.keeper && (pressed || m.HeldTime > 2.5f))) c.pass = true;
             return c;
+        }
+
+        var owner = m.Owner;
+        if (!p.keeper && owner != null && owner.team != p.team && !owner.keeper &&
+            Vector3.Distance(p.transform.position, owner.transform.position) < 2f && Random.value < 0.03f)
+        {
+            p.facing = (Flat(owner.transform.position) - Flat(p.transform.position)).normalized;
+            c.tackle = true;
         }
 
         Vector3 target;

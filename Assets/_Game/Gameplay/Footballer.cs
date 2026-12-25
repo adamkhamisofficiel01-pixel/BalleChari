@@ -8,6 +8,9 @@ public class Footballer : MonoBehaviour
     public Vector3 facing;
     public Rigidbody body;
 
+    public float lungeUntil, stunUntil;
+    public bool lunging;
+
     public void Move(Vector3 dir, float speed)
     {
         body.linearVelocity = dir * speed;
