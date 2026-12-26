@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class MatchManager : MonoBehaviour
+public partial class MatchManager : MonoBehaviour
 {
     public MatchConfig config = new MatchConfig();
     public readonly List<Footballer> players = new List<Footballer>();
@@ -65,6 +65,7 @@ public class MatchManager : MonoBehaviour
         half = 1;
         if (side < 0) SwapSides();
         timeLeft = config.halfDuration;
+        style[0].Reset(); style[1].Reset();
         Kickoff(0, "Coup d'envoi !");
     }
 
@@ -92,7 +93,8 @@ public class MatchManager : MonoBehaviour
         p.body.position = p.transform.position = pos + Vector3.up;
         p.body.linearVelocity = Vector3.zero;
         p.transform.localScale = Vector3.one;
-        p.lunging = false; p.stunUntil = 0;
+        p.lunging = false; p.stunUntil = 0; p.dodgeUntil = 0;
+        specialUntil = 0;
         p.facing = Vector3.right * Dir(p.team);
     }
 
@@ -173,6 +175,13 @@ public class MatchManager : MonoBehaviour
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
             p.transform.localScale = Vector3.one;
+            if (TrySkill(p, cmd)) continue;
+            if (Time.time < p.dodgeUntil)
+            {
+                p.transform.localScale = new Vector3(0.7f, 1, 0.7f);
+                p.Move(p.facing, config.dribbleSpeed);
+                continue;
+            }
             p.Move(cmd.move, p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1]);
             if (Owner == p && (cmd.shoot || cmd.pass)) Kick(p, cmd.shoot);
             else if (cmd.tackle && Owner != p && !p.keeper)
@@ -189,6 +198,7 @@ public class MatchManager : MonoBehaviour
             pos.z = Mathf.Clamp(pos.z, -config.width / 2 + 0.3f, config.width / 2 - 0.3f);
             Ball.position = pos;
         }
+        Ball.GetComponent<Renderer>().material.color = Time.time < specialUntil ? new Color(1f, 0.5f, 0f) : Color.white;
         CheckGoal();
     }
 
@@ -216,8 +226,15 @@ public class MatchManager : MonoBehaviour
     {
         p.Move(p.facing, config.tackleSpeed);
         Vector3 d = p.transform.position - Ball.position; d.y = 0;
-        if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach)
+        if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach && Time.time < Owner.dodgeUntil)
         {
+            // Tacle esquivé : bonus de style.
+            style[Owner.team].Add(20);
+            p.lunging = false; p.stunUntil = Time.time + config.tackleStun;
+        }
+        else if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach)
+        {
+            style[p.team].Add(10);
             Owner.stunUntil = Time.time + 0.5f;
             Owner = p; takenAt = Time.time;
             p.lunging = false;
@@ -232,7 +249,7 @@ public class MatchManager : MonoBehaviour
     // Plongeon quand un ballon rapide arrive vers le but.
     bool Dive(Footballer k)
     {
-        if (Owner != null || Time.time - kickedAt < config.keeperReaction) return false;
+        if (Owner != null || Time.time < specialUntil || Time.time - kickedAt < config.keeperReaction) return false;
         Vector3 v = Ball.linearVelocity, b = Ball.position, pos = k.transform.position;
         if (v.x * Dir(k.team) > -6f || Mathf.Abs(b.x - pos.x) > 8f) return false;
         float t = Mathf.Max(0, (pos.x - b.x) / v.x);
@@ -252,6 +269,8 @@ public class MatchManager : MonoBehaviour
             if (Owner != null && (!p.keeper || Owner.team == p.team || Owner.keeper || HeldTime < config.protectTime)) continue;
             Vector3 d = p.transform.position - Ball.position; d.y = 0;
             if (d.magnitude > config.controlRadius) continue;
+            if (lastKicker != null && lastKicker != p && lastKicker.team == p.team) style[p.team].Add(5);
+            lastKicker = null;
             Owner = p; takenAt = Time.time;
             SetBallFree(false);
             return;
@@ -321,6 +340,15 @@ public class MatchManager : MonoBehaviour
         GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), paused ? "PAUSE (Échap)" : message, style);
         if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 80, Screen.height * 0.4f, 160, 45), "Rejouer"))
             NewMatch();
+        for (int t = 0; t < 2; t++)
+        {
+            float x = t == 0 ? 20 : Screen.width - 220;
+            GUI.Box(new Rect(x, 55, 200, 24), "");
+            GUI.color = t == 0 ? Color.cyan : Color.red;
+            if (this.style[t].Value > 0) GUI.DrawTexture(new Rect(x + 2, 57, 1.96f * this.style[t].Value, 20), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if (this.style[t].Full) GUI.Label(new Rect(x, 82, 200, 24), "TIR SPÉCIAL PRÊT !");
+        }
         if (!paused) return;
         string[] levels = { "Facile", "Normal", "Difficile" };
         for (int i = 0; i < 3; i++)

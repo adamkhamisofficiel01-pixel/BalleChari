@@ -17,6 +17,8 @@ public static class TeamAI
             bool pressed = m.players.Exists(o => o.team != p.team && Vector3.Distance(o.transform.position, p.transform.position) < 3f);
             c.move = (goal - Flat(p.transform.position)).normalized;
             if (m.HeldTime < 0.4f) return c;
+            if (m.style[p.team].Full && toGoal < 16f) c.special = true;
+            if (pressed && Random.value < 0.03f) { if (Random.value < 0.5f) c.skill = true; else c.nutmeg = true; }
             if (!p.keeper && toGoal < 12f) { p.facing = (goal + Vector3.forward * Random.Range(-2.5f, 2.5f) - Flat(p.transform.position)).normalized; c.move = Vector3.zero; c.shoot = true; }
             else if ((p.keeper && m.HeldTime > 0.8f) || (!p.keeper && (pressed || m.HeldTime > 2.5f))) c.pass = true;
             return c;

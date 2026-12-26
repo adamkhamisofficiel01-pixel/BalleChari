@@ -12,5 +12,6 @@ public class MatchConfig
     public int difficulty = 1;                 // 0 facile, 1 normal, 2 difficile (équipe rouge)
     public float[] aiSpeeds = { 4.2f, 5f, 5.8f };
     public float[] aiTackle = { 0.012f, 0.03f, 0.05f };
+    public float dribbleSpeed = 10f, dribbleTime = 0.35f, skillCooldown = 1.2f, specialSpeed = 32f;
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }

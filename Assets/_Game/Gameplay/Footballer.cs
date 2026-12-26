@@ -10,6 +10,7 @@ public class Footballer : MonoBehaviour
 
     public float lungeUntil, stunUntil;
     public bool lunging;
+    public float dodgeUntil, skillReady;
 
     public void Move(Vector3 dir, float speed)
     {
