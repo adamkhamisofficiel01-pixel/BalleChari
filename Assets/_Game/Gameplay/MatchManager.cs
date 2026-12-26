@@ -55,8 +55,11 @@ public partial class MatchManager : MonoBehaviour
         cam.transform.position = new Vector3(0, 24, -22);
         cam.transform.LookAt(Vector3.zero);
         cam.fieldOfView = 55;
+        Arena.Build(this);
         NewMatch();
     }
+
+    public int TotalGoals => score.Blue + score.Red;
 
     void NewMatch()
     {
