@@ -24,6 +24,7 @@ public class Arena : MonoBehaviour
     void Init(MatchManager m)
     {
         match = m;
+        goals = m.TotalGoals;
         float L = m.config.length, W = m.config.width, G = m.config.goalWidth;
 
         // Les murs gardent leurs collisions ; on change seulement leur apparence.

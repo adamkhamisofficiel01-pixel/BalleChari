@@ -12,7 +12,8 @@ public partial class MatchManager : MonoBehaviour
     Score score = new Score();
     readonly KeyboardInput keyboard = new KeyboardInput();
     Footballer controlled, lastKicker;
-    enum State { Kickoff, Playing, HalfTime, End }
+    enum State { Kickoff, Playing, HalfTime, End, Menu }
+    GameObject arena;
     State state;
     float stateUntil, timeLeft;
     int half = 1, side = 1;
@@ -55,8 +56,21 @@ public partial class MatchManager : MonoBehaviour
         cam.transform.position = new Vector3(0, 24, -22);
         cam.transform.LookAt(Vector3.zero);
         cam.fieldOfView = 55;
-        Arena.Build(this);
-        NewMatch();
+        state = State.Menu;
+    }
+
+    // Pour ajouter un terrain : un nom ici et une ligne dans LoadArena.
+    static readonly string[] arenas = { "Banala Arena (Guéra)", "Terrain Bololo (N'Djamena)" };
+
+    // Charge le décor choisi dans le menu.
+    void LoadArena(int index)
+    {
+        var cam = Camera.main != null ? Camera.main : FindAnyObjectByType<Camera>();
+        var rig = cam.GetComponent<CameraRig>();
+        if (rig != null) DestroyImmediate(rig);
+        if (arena != null) Destroy(arena);
+        if (index == 0) { Arena.Build(this); arena = GameObject.Find("BanalaArena"); }
+        else arena = BololoArena.Build(this);
     }
 
     public int TotalGoals => score.Blue + score.Red;
@@ -146,7 +160,7 @@ public partial class MatchManager : MonoBehaviour
     {
         keyboard.Poll();
         var k = UnityEngine.InputSystem.Keyboard.current;
-        if (k != null && k.escapeKey.wasPressedThisFrame && state != State.End)
+        if (k != null && k.escapeKey.wasPressedThisFrame && state != State.End && state != State.Menu)
         {
             paused = !paused;
             Time.timeScale = paused ? 0 : 1;
@@ -210,7 +224,7 @@ public partial class MatchManager : MonoBehaviour
         keyboard.Clear();
         foreach (var p in players) p.body.linearVelocity = Vector3.zero;
         if (!Ball.isKinematic) Ball.linearVelocity = Vector3.zero;
-        if (state == State.End || Time.time < stateUntil) return;
+        if (state == State.End || state == State.Menu || Time.time < stateUntil) return;
         if (state == State.Kickoff) { state = State.Playing; message = ""; return; }
         half = 2;
         SwapSides();
@@ -338,6 +352,16 @@ public partial class MatchManager : MonoBehaviour
     void OnGUI()
     {
         var style = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
+        if (state == State.Menu)
+        {
+            GUI.Label(new Rect(0, Screen.height * 0.25f, Screen.width, 40), "BALLE CHARI - Choisissez le terrain", style);
+            for (int i = 0; i < arenas.Length; i++)
+                if (GUI.Button(new Rect(Screen.width / 2f - 150, Screen.height * 0.4f + i * 60, 300, 48), arenas[i]))
+                { LoadArena(i); NewMatch(); }
+            return;
+        }
+        if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 100, Screen.height * 0.4f + 55, 200, 40), "Changer de terrain"))
+            state = State.Menu;
         int sec = Mathf.CeilToInt(Mathf.Max(0, timeLeft));
         GUI.Label(new Rect(0, 10, Screen.width, 40), $"BALLE CHARI  |  BLEUS {score.Blue} - {score.Red} ROUGES  |  MT{half}  {sec / 60}:{sec % 60:00}", style);
         GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), paused ? "PAUSE (Échap)" : message, style);
@@ -353,6 +377,13 @@ public partial class MatchManager : MonoBehaviour
             if (this.style[t].Full) GUI.Label(new Rect(x, 82, 200, 24), "TIR SPÉCIAL PRÊT !");
         }
         if (!paused) return;
+        if (GUI.Button(new Rect(Screen.width / 2f - 100, Screen.height * 0.45f + 55, 200, 40), "Quitter le match"))
+        {
+            paused = false;
+            Time.timeScale = 1;
+            state = State.Menu;
+            return;
+        }
         string[] levels = { "Facile", "Normal", "Difficile" };
         for (int i = 0; i < 3; i++)
             if (GUI.Button(new Rect(Screen.width / 2f - 180 + i * 125, Screen.height * 0.45f, 110, 40),
