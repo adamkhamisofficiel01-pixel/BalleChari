@@ -24,7 +24,7 @@ public static class TeamAI
 
         var owner = m.Owner;
         if (!p.keeper && owner != null && owner.team != p.team && !owner.keeper &&
-            Vector3.Distance(p.transform.position, owner.transform.position) < 2f && Random.value < 0.03f)
+            Vector3.Distance(p.transform.position, owner.transform.position) < 2f && Random.value < cfg.aiTackle[p.team == 1 ? cfg.difficulty : 1])
         {
             p.facing = (Flat(owner.transform.position) - Flat(p.transform.position)).normalized;
             c.tackle = true;
@@ -36,7 +36,27 @@ public static class TeamAI
         else if (m.Closest(p.team, ball) == p && (m.Owner == null || m.Owner.team != p.team))
             target = ball;
         else
+        {
             target = p.home + new Vector3(ball.x * 0.6f, 0, ball.z * 0.25f);
+            var mates = m.players.FindAll(o => o.team == p.team && !o.keeper);
+            var rivals = m.players.FindAll(o => o.team != p.team && !o.keeper);
+            if (owner != null && owner.team != p.team)
+            {
+                // Marquage : se placer entre son adversaire et son propre but.
+                var rival = Flat(rivals[mates.IndexOf(p) % rivals.Count].transform.position);
+                target = rival + (-goal - rival).normalized * 1.5f;
+            }
+            else
+            {
+                // Démarquage : s'écarter de l'adversaire le plus proche.
+                foreach (var r in rivals)
+                {
+                    Vector3 away = target - Flat(r.transform.position);
+                    if (away.magnitude < 3f) target += (away.normalized + Vector3.forward * Mathf.Sign(away.z)) * 2f;
+                }
+                target.z = Mathf.Clamp(target.z, -cfg.width / 2 + 1, cfg.width / 2 - 1);
+            }
+        }
 
         Vector3 d = target - Flat(p.transform.position);
         c.move = Vector3.ClampMagnitude(d, 1f);

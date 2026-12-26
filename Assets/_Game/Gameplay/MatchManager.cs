@@ -21,7 +21,7 @@ public class MatchManager : MonoBehaviour
 
     // Sens d'attaque : inversé à la mi-temps.
     public float Dir(int team) => (team == 0 ? 1 : -1) * side;
-    Transform referee, marker;
+    Transform marker;
     float takenAt, kickedAt;
 
     // Démarre tout seul quand on appuie sur Play.
@@ -47,9 +47,6 @@ public class MatchManager : MonoBehaviour
         Ball.linearDamping = 0.6f;
         Ball.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-        var r = Factory.Shape(PrimitiveType.Capsule, "Arbitre", new Vector3(0, 1, 5), Vector3.one * 0.9f, Color.yellow);
-        Destroy(r.GetComponent<Collider>());
-        referee = r.transform;
         var m = Factory.Shape(PrimitiveType.Sphere, "Selection", Vector3.zero, Vector3.one * 0.4f, Color.green);
         Destroy(m.GetComponent<Collider>());
         marker = m.transform;
@@ -176,7 +173,7 @@ public class MatchManager : MonoBehaviour
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
             p.transform.localScale = Vector3.one;
-            p.Move(cmd.move, p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeed);
+            p.Move(cmd.move, p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1]);
             if (Owner == p && (cmd.shoot || cmd.pass)) Kick(p, cmd.shoot);
             else if (cmd.tackle && Owner != p && !p.keeper)
             {
@@ -273,6 +270,13 @@ public class MatchManager : MonoBehaviour
                 if (mate.team != p.team || mate == p || mate.keeper) continue;
                 Vector3 to = mate.transform.position - p.transform.position;
                 float s = Vector3.Dot(to.normalized, p.facing) * 10 + to.x * forward * 0.3f - to.magnitude * 0.2f;
+                foreach (var o in players)
+                {
+                    if (o.team == p.team) continue;
+                    Vector3 rel = o.transform.position - p.transform.position;
+                    float t = Mathf.Clamp01(Vector3.Dot(rel, to) / to.sqrMagnitude);
+                    if ((rel - to * t).magnitude < 1.2f) s -= 6f;   // risque d'interception
+                }
                 if (s > best) { best = s; dir = to; }
             }
         }
@@ -306,8 +310,6 @@ public class MatchManager : MonoBehaviour
 
     void LateUpdate()
     {
-        Vector3 goal = new Vector3(Ball.position.x - 3, 1, Mathf.Clamp(Ball.position.z + 5, -10, 10));
-        referee.position = Vector3.MoveTowards(referee.position, goal, 4 * Time.deltaTime);
         if (controlled != null) marker.position = controlled.transform.position + Vector3.up * 1.6f;
     }
 
@@ -319,5 +321,11 @@ public class MatchManager : MonoBehaviour
         GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), paused ? "PAUSE (Échap)" : message, style);
         if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 80, Screen.height * 0.4f, 160, 45), "Rejouer"))
             NewMatch();
+        if (!paused) return;
+        string[] levels = { "Facile", "Normal", "Difficile" };
+        for (int i = 0; i < 3; i++)
+            if (GUI.Button(new Rect(Screen.width / 2f - 180 + i * 125, Screen.height * 0.45f, 110, 40),
+                (config.difficulty == i ? "> " : "") + levels[i]))
+                config.difficulty = i;
     }
 }

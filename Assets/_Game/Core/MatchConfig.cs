@@ -9,5 +9,8 @@ public class MatchConfig
     public float halfDuration = 180f;          // secondes
     public float tackleSpeed = 11f, tackleTime = 0.25f, tackleStun = 0.8f, tackleReach = 1.4f;
     public float diveSpeed = 6f, keeperReaction = 0.25f;
+    public int difficulty = 1;                 // 0 facile, 1 normal, 2 difficile (équipe rouge)
+    public float[] aiSpeeds = { 4.2f, 5f, 5.8f };
+    public float[] aiTackle = { 0.012f, 0.03f, 0.05f };
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }
