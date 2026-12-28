@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Scripting.LifecycleManagement;
+
 // Fiche d'un stade du monde : ambiance ici, décor dans WorldArena.
 [NoAutoStaticsCleanup]
 public class ArenaProfile

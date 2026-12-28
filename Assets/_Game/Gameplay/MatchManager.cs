@@ -10,7 +10,10 @@ public partial class MatchManager : MonoBehaviour
     public float HeldTime => Time.time - takenAt;
 
     Score score = new Score();
-    readonly KeyboardInput keyboard = new KeyboardInput();
+    readonly KeyboardInput keyboard = new KeyboardInput(), keyboard2 = new KeyboardInput(true);
+    Footballer controlled2;
+    Transform marker2;
+    float played;
     Footballer controlled, lastKicker;
     enum State { Kickoff, Playing, HalfTime, End, Menu }
     GameObject arena;
@@ -51,6 +54,9 @@ public partial class MatchManager : MonoBehaviour
         var m = Factory.Shape(PrimitiveType.Sphere, "Selection", Vector3.zero, Vector3.one * 0.4f, Color.green);
         Destroy(m.GetComponent<Collider>());
         marker = m.transform;
+        var m2 = Factory.Shape(PrimitiveType.Sphere, "Selection2", Vector3.down * 9, Vector3.one * 0.4f, new Color(1f, 0.5f, 0f));
+        Destroy(m2.GetComponent<Collider>());
+        marker2 = m2.transform;
 
         var cam = Camera.main != null ? Camera.main : new GameObject("Camera").AddComponent<Camera>();
         cam.transform.position = new Vector3(0, 24, -22);
@@ -71,6 +77,7 @@ public partial class MatchManager : MonoBehaviour
         var rig = cam.GetComponent<CameraRig>();
         if (rig != null) DestroyImmediate(rig);
         if (arena != null) DestroyImmediate(arena);
+        ApplyChoices();
         if (index == 0) { Arena.Build(this); arena = GameObject.Find("BanalaArena"); }
         else if (index == 1) arena = BololoArena.Build(this);
         else if (index == 2) arena = TappiArena.Build(this);
@@ -78,12 +85,12 @@ public partial class MatchManager : MonoBehaviour
     }
 
     public int TotalGoals => score.Blue + score.Red;
-    public float Elapsed => (half - 1) * config.halfDuration + config.halfDuration - timeLeft;
+    public float Elapsed => played;
 
     void NewMatch()
     {
-        var s = new Score();
-        score = s;
+        score = new Score();
+        scorers.Clear(); played = 0; message = "";
         half = 1;
         if (side < 0) SwapSides();
         timeLeft = config.halfDuration;
@@ -100,7 +107,7 @@ public partial class MatchManager : MonoBehaviour
     void Kickoff(int team, string text)
     {
         state = State.Kickoff; stateUntil = Time.time + 2f; message = text;
-        Owner = null; lastKicker = null; controlled = null;
+        Owner = null; lastKicker = null; controlled = controlled2 = null;
         SetBallFree(true);
         Ball.linearVelocity = Vector3.zero; Ball.angularVelocity = Vector3.zero;
         Ball.position = Ball.transform.position = Vector3.up * 0.3f;
@@ -163,13 +170,13 @@ public partial class MatchManager : MonoBehaviour
 
     void Update()
     {
-        keyboard.Poll();
+        keyboard.Poll(); keyboard2.Poll();
         var k = UnityEngine.InputSystem.Keyboard.current;
         if (k != null && k.escapeKey.wasPressedThisFrame && state != State.End && state != State.Menu)
         {
             paused = !paused;
             Time.timeScale = paused ? 0 : 1;
-            keyboard.Clear();
+            keyboard.Clear(); keyboard2.Clear();
         }
     }
 
@@ -177,7 +184,8 @@ public partial class MatchManager : MonoBehaviour
     {
         if (state != State.Playing) { Wait(); return; }
 
-        timeLeft -= Time.fixedDeltaTime;
+        played += Time.fixedDeltaTime;
+        if (!setup.knockout) timeLeft -= Time.fixedDeltaTime;
         if (timeLeft <= 0)
         {
             state = half == 1 ? State.HalfTime : State.End;
@@ -187,12 +195,14 @@ public partial class MatchManager : MonoBehaviour
         }
 
         var human = keyboard.Read();
-        Select(human.change);
+        var human2 = keyboard2.Read();
+        controlled = Select(0, controlled, human.change);
+        controlled2 = setup.twoPlayers ? Select(1, controlled2, human2.change) : null;
 
         foreach (var p in players)
         {
-            bool isHuman = p == controlled;
-            var cmd = isHuman ? human : TeamAI.Decide(p, this);
+            bool isHuman = p == controlled || p == controlled2;
+            var cmd = p == controlled ? human : p == controlled2 ? human2 : TeamAI.Decide(p, this);
             if (p.lunging) { Lunge(p); continue; }
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
@@ -204,7 +214,7 @@ public partial class MatchManager : MonoBehaviour
                 p.Move(p.facing, config.dribbleSpeed);
                 continue;
             }
-            p.Move(cmd.move, p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1]);
+            p.Move(cmd.move, p.speedMul * (p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1]));
             if (Owner == p && (cmd.shoot || cmd.pass)) Kick(p, cmd.shoot);
             else if (cmd.tackle && Owner != p && !p.keeper)
             {
@@ -226,7 +236,7 @@ public partial class MatchManager : MonoBehaviour
 
     void Wait()
     {
-        keyboard.Clear();
+        keyboard.Clear(); keyboard2.Clear();
         foreach (var p in players) p.body.linearVelocity = Vector3.zero;
         if (!Ball.isKinematic) Ball.linearVelocity = Vector3.zero;
         if (state == State.End || state == State.Menu || Time.time < stateUntil) return;
@@ -237,11 +247,11 @@ public partial class MatchManager : MonoBehaviour
         Kickoff(1, "2e mi-temps");
     }
 
-    void Select(bool change)
+    Footballer Select(int team, Footballer current, bool change)
     {
-        if (Owner != null && Owner.team == 0) controlled = Owner;
-        else if (controlled == null) controlled = Closest(0, Ball.position);
-        else if (change) controlled = Closest(0, Ball.position, controlled);
+        if (Owner != null && Owner.team == team) return Owner;
+        if (current == null) return Closest(team, Ball.position);
+        return change ? Closest(team, Ball.position, current) : current;
     }
 
     void Lunge(Footballer p)
@@ -324,7 +334,7 @@ public partial class MatchManager : MonoBehaviour
         dir.y = 0; dir.Normalize();
         Release(p);
         Ball.position = p.transform.position + dir * 1.2f + Vector3.down * 0.7f;
-        Ball.linearVelocity = dir * (shoot ? config.shootSpeed : config.passSpeed);
+        Ball.linearVelocity = dir * (shoot ? config.shootSpeed * p.shotMul : config.passSpeed);
     }
 
     void Release(Footballer p)
@@ -346,53 +356,22 @@ public partial class MatchManager : MonoBehaviour
         if (Mathf.Abs(b.x) < config.length / 2 + 0.3f || Mathf.Abs(b.z) > config.goalWidth / 2) return;
         int scorer = b.x * Dir(0) > 0 ? 0 : 1;
         score.Goal(scorer);
+        var author = Owner != null ? Owner : lastKicker;
+        if (author != null && author.team == scorer) { scorers.TryGetValue(author, out int n); scorers[author] = n + 1; }
+        if (setup.knockout && (score.Blue >= 3 || score.Red >= 3))
+        {
+            state = State.End; message = "K.O. !";
+            Owner = null; SetBallFree(true);
+            Ball.linearVelocity = Vector3.zero;
+            Ball.position = Vector3.up * 0.3f;
+            return;
+        }
         Kickoff(1 - scorer, "BUT !");
     }
 
     void LateUpdate()
     {
         if (controlled != null) marker.position = controlled.transform.position + Vector3.up * 1.6f;
-    }
-
-    void OnGUI()
-    {
-        var style = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
-        if (state == State.Menu)
-        {
-            GUI.Label(new Rect(0, Screen.height * 0.1f, Screen.width, 40), "BALLE CHARI - Choisissez le terrain", style);
-            for (int i = 0; i < arenas.Length; i++)
-                if (GUI.Button(new Rect(Screen.width / 2f - 310 + i % 2 * 320, Screen.height * 0.1f + 55 + i / 2 * 50, 300, 42), arenas[i]))
-                { LoadArena(i); NewMatch(); }
-            return;
-        }
-        if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 100, Screen.height * 0.4f + 55, 200, 40), "Changer de terrain"))
-            state = State.Menu;
-        int sec = Mathf.CeilToInt(Mathf.Max(0, timeLeft));
-        GUI.Label(new Rect(0, 10, Screen.width, 40), $"BALLE CHARI  |  BLEUS {score.Blue} - {score.Red} ROUGES  |  MT{half}  {sec / 60}:{sec % 60:00}", style);
-        GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), paused ? "PAUSE (Échap)" : message, style);
-        if (state == State.End && GUI.Button(new Rect(Screen.width / 2f - 80, Screen.height * 0.4f, 160, 45), "Rejouer"))
-            NewMatch();
-        for (int t = 0; t < 2; t++)
-        {
-            float x = t == 0 ? 20 : Screen.width - 220;
-            GUI.Box(new Rect(x, 55, 200, 24), "");
-            GUI.color = t == 0 ? Color.cyan : Color.red;
-            if (this.style[t].Value > 0) GUI.DrawTexture(new Rect(x + 2, 57, 1.96f * this.style[t].Value, 20), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            if (this.style[t].Full) GUI.Label(new Rect(x, 82, 200, 24), "TIR SPÉCIAL PRÊT !");
-        }
-        if (!paused) return;
-        if (GUI.Button(new Rect(Screen.width / 2f - 100, Screen.height * 0.45f + 55, 200, 40), "Quitter le match"))
-        {
-            paused = false;
-            Time.timeScale = 1;
-            state = State.Menu;
-            return;
-        }
-        string[] levels = { "Facile", "Normal", "Difficile" };
-        for (int i = 0; i < 3; i++)
-            if (GUI.Button(new Rect(Screen.width / 2f - 180 + i * 125, Screen.height * 0.45f, 110, 40),
-                (config.difficulty == i ? "> " : "") + levels[i]))
-                config.difficulty = i;
+        marker2.position = controlled2 != null ? controlled2.transform.position + Vector3.up * 1.6f : Vector3.down * 9;
     }
 }

@@ -3,36 +3,48 @@ using UnityEngine.InputSystem;
 
 public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special; }
 
-// Plus tard : manette, IA avancée ou réseau implémentent la même interface.
+// Manette, IA avancée ou réseau pourront implémenter la même interface.
 public interface ICommandSource { PlayerCommand Read(); }
 
 public class KeyboardInput : ICommandSource
 {
-    bool pass, shoot, tackle, change, skill, nutmeg, special;
+    public bool shared;              // true : clavier partagé à deux
+    readonly bool second;
+    PlayerCommand latch;
 
-    public void Clear() => pass = shoot = tackle = change = skill = nutmeg = special = false;
+    public KeyboardInput(bool second = false) => this.second = second;
+    public void Clear() => latch = default;
 
-    public void Poll()   // à appeler dans Update pour ne rater aucun appui
+    public void Poll()
     {
         var k = Keyboard.current;
         if (k == null) return;
-        pass |= k.eKey.wasPressedThisFrame;
-        shoot |= k.spaceKey.wasPressedThisFrame;
-        tackle |= k.fKey.wasPressedThisFrame;
-        change |= k.leftShiftKey.wasPressedThisFrame;
-        skill |= k.rKey.wasPressedThisFrame;
-        nutmeg |= k.tKey.wasPressedThisFrame;
-        special |= k.gKey.wasPressedThisFrame;
+        latch.pass |= (second ? k.kKey : k.eKey).wasPressedThisFrame;
+        latch.shoot |= (second ? k.lKey : k.spaceKey).wasPressedThisFrame;
+        latch.tackle |= (second ? k.jKey : k.fKey).wasPressedThisFrame;
+        latch.change |= (second ? k.rightShiftKey : k.leftShiftKey).wasPressedThisFrame;
+        latch.skill |= (second ? k.iKey : k.rKey).wasPressedThisFrame;
+        latch.nutmeg |= (second ? k.oKey : k.tKey).wasPressedThisFrame;
+        latch.special |= (second ? k.pKey : k.gKey).wasPressedThisFrame;
     }
 
     public PlayerCommand Read()
     {
-        var k = Keyboard.current;
-        var c = new PlayerCommand { pass = pass, shoot = shoot, tackle = tackle, change = change, skill = skill, nutmeg = nutmeg, special = special };
+        var c = latch;
         Clear();
+        var k = Keyboard.current;
         if (k == null) return c;
-        float x = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1 : 0) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1 : 0);
-        float z = (k.wKey.isPressed || k.upArrowKey.isPressed ? 1 : 0) - (k.sKey.isPressed || k.downArrowKey.isPressed ? 1 : 0);
+        float x = 0, z = 0;
+        if (!second)
+        {
+            x = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
+            z = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
+        }
+        if (second || !shared)
+        {
+            x += (k.rightArrowKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed ? 1 : 0);
+            z += (k.upArrowKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed ? 1 : 0);
+        }
         c.move = new Vector3(x, 0, z).normalized;
         return c;
     }
