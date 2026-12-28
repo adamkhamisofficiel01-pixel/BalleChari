@@ -60,7 +60,7 @@ public partial class MatchManager : MonoBehaviour
     }
 
     // Pour ajouter un terrain : un nom ici et une ligne dans LoadArena.
-    static readonly string[] arenas = { "Banala Arena (Guéra)", "Terrain Bololo (N'Djamena)" };
+    static readonly string[] arenas = { "Banala Arena (Guéra)", "Terrain Bololo (N'Djamena)", "Tappi (Djambal Ngato)" };
 
     // Charge le décor choisi dans le menu.
     void LoadArena(int index)
@@ -68,12 +68,14 @@ public partial class MatchManager : MonoBehaviour
         var cam = Camera.main != null ? Camera.main : FindAnyObjectByType<Camera>();
         var rig = cam.GetComponent<CameraRig>();
         if (rig != null) DestroyImmediate(rig);
-        if (arena != null) Destroy(arena);
+        if (arena != null) DestroyImmediate(arena);
         if (index == 0) { Arena.Build(this); arena = GameObject.Find("BanalaArena"); }
-        else arena = BololoArena.Build(this);
+        else if (index == 1) arena = BololoArena.Build(this);
+        else arena = TappiArena.Build(this);
     }
 
     public int TotalGoals => score.Blue + score.Red;
+    public float Elapsed => (half - 1) * config.halfDuration + config.halfDuration - timeLeft;
 
     void NewMatch()
     {
