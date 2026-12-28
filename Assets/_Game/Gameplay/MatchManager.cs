@@ -60,7 +60,9 @@ public partial class MatchManager : MonoBehaviour
     }
 
     // Pour ajouter un terrain : un nom ici et une ligne dans LoadArena.
-    static readonly string[] arenas = { "Banala Arena (Guéra)", "Terrain Bololo (N'Djamena)", "Tappi (Djambal Ngato)" };
+    static readonly string[] arenas = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(
+        new[] { "Banala Arena (Guéra)", "Terrain Bololo (N'Djamena)", "Tappi (Djambal Ngato)" },
+        System.Linq.Enumerable.Select(ArenaProfile.All, a => a.name)));
 
     // Charge le décor choisi dans le menu.
     void LoadArena(int index)
@@ -71,7 +73,8 @@ public partial class MatchManager : MonoBehaviour
         if (arena != null) DestroyImmediate(arena);
         if (index == 0) { Arena.Build(this); arena = GameObject.Find("BanalaArena"); }
         else if (index == 1) arena = BololoArena.Build(this);
-        else arena = TappiArena.Build(this);
+        else if (index == 2) arena = TappiArena.Build(this);
+        else arena = WorldArena.Build(this, index - 3);
     }
 
     public int TotalGoals => score.Blue + score.Red;
@@ -356,9 +359,9 @@ public partial class MatchManager : MonoBehaviour
         var style = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
         if (state == State.Menu)
         {
-            GUI.Label(new Rect(0, Screen.height * 0.25f, Screen.width, 40), "BALLE CHARI - Choisissez le terrain", style);
+            GUI.Label(new Rect(0, Screen.height * 0.1f, Screen.width, 40), "BALLE CHARI - Choisissez le terrain", style);
             for (int i = 0; i < arenas.Length; i++)
-                if (GUI.Button(new Rect(Screen.width / 2f - 150, Screen.height * 0.4f + i * 60, 300, 48), arenas[i]))
+                if (GUI.Button(new Rect(Screen.width / 2f - 310 + i % 2 * 320, Screen.height * 0.1f + 55 + i / 2 * 50, 300, 42), arenas[i]))
                 { LoadArena(i); NewMatch(); }
             return;
         }
