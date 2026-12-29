@@ -39,7 +39,8 @@ public partial class MatchManager
 
     void UpdatePreview()
     {
-        previewCam.enabled = state == State.Menu && preparing;
+        var screen = router.Current;
+        previewCam.enabled = state == State.Menu && (screen == GameFlowState.BallChoice || screen == GameFlowState.Jerseys || screen == GameFlowState.Hub);
         if (!previewCam.enabled) return;
         previewBall.GetComponent<Renderer>().material.mainTexture = Resources.Load<Texture2D>("Balls/" + setup.ball);
         previewBall.Rotate(0, 60 * Time.unscaledDeltaTime, 0);

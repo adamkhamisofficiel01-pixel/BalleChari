@@ -35,12 +35,12 @@ public class CameraRig : MonoBehaviour
         var ball = match.Ball.position;
         var velocity = match.Ball.isKinematic ? Vector3.zero : match.Ball.linearVelocity;
         // Anticipation : la caméra regarde un peu devant le ballon.
-        float ahead = Mathf.Clamp(velocity.x * 0.25f, -4f, 4f);
+        float ahead = Mathf.Clamp(velocity.x * match.settings.lookAhead, -4f, 4f);
         var wanted = new Vector3(ball.x * v.follow + ahead, 1.5f, ball.z * 0.3f);
         target = Vector3.SmoothDamp(target, wanted, ref speed, 0.25f);
         transform.position = target + new Vector3(0, v.height - 1.5f, -v.dist);
         transform.LookAt(target);
-        float fov = 52 + zoom + Mathf.Clamp(velocity.magnitude * 0.3f, 0, 8) + match.PlayerSpread * 0.6f;
+        float fov = 52 + match.settings.fov + zoom + Mathf.Clamp(velocity.magnitude * 0.3f, 0, 8) + match.PlayerSpread * 0.6f;
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Clamp(fov, 30, 80), 4 * Time.unscaledDeltaTime);
     }
 

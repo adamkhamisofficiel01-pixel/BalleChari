@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Choix faits dans le menu.
-public class MatchSetup
+public class MatchSessionConfig
 {
     public bool twoPlayers, knockout;
     public int minutes = 6, goals = 3, ball, arena;

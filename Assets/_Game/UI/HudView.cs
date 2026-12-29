@@ -1,0 +1,49 @@
+using UnityEngine;
+
+public class HudView
+{
+    readonly MatchManager m;
+    public HudView(MatchManager match) => m = match;
+
+    public void Draw()
+    {
+        var title = Widgets.Title();
+        var setup = m.setup; var score = m.Score;
+        string a = m.catalog.jerseys[setup.jersey[0]].name, b = m.catalog.jerseys[setup.jersey[1]].name;
+        int sec = Mathf.CeilToInt(Mathf.Max(0, m.TimeLeft));
+        string clock = setup.knockout ? "K.O. à " + setup.goals : $"MT{m.Half}  {sec / 60}:{sec % 60:00}";
+        GUI.Label(new Rect(0, 10, Screen.width, 40), $"{a} {score.Blue} - {score.Red} {b}  |  {clock}", title);
+        GUI.Label(new Rect(0, Screen.height * 0.2f, Screen.width, 40), m.Paused ? "PAUSE" : m.Message, title);
+        for (int t = 0; t < 2; t++)
+        {
+            float x = t == 0 ? 20 : Screen.width - 220;
+            GUI.Box(new Rect(x, 55, 200, 24), "");
+            GUI.color = m.catalog.jerseys[setup.jersey[t]].field;
+            if (m.style[t].Value > 0) GUI.DrawTexture(new Rect(x + 2, 57, 1.96f * m.style[t].Value, 20), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(x, 82, 220, 24), m.style[t].Full ? "TIR SPÉCIAL PRÊT !" : m.catalog.captains[setup.captain[t]].name);
+        }
+
+        float cx = Screen.width / 2f, h = Screen.height * 0.2f + 45;
+        if (m.Ended)
+        {
+            Footballer best = null; int goals = 0;
+            foreach (var s in m.scorers) if (s.Value > goals) { best = s.Key; goals = s.Value; }
+            string winner = score.Blue == score.Red ? "Match nul" : "Victoire : " + (score.Blue > score.Red ? a : b);
+            string mvp = best == null ? "" : "Meilleur buteur : " +
+                (best == m.captainPlayers[best.team] ? m.catalog.captains[setup.captain[best.team]].name : "un joueur " + (best.team == 0 ? a : b))
+                + ", " + goals + " but(s)";
+            GUI.Box(new Rect(cx - 230, h, 460, 60), winner + "\n" + mvp);
+            if (Widgets.Button(h + 70, "Rejouer")) m.StartMatch();
+            if (Widgets.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
+            if (Widgets.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
+        }
+        if (!m.Paused) return;
+        string[] levels = { "Facile", "Normal", "Difficile" };
+        for (int i = 0; i < 3; i++)
+            if (GUI.Button(new Rect(cx - 180 + i * 125, h, 110, 34), (m.config.difficulty == i ? "> " : "") + levels[i]))
+                m.config.difficulty = i;
+        Widgets.QuickAudio(h + 46, m);
+        if (Widgets.Button(h + 176, "Quitter le match")) m.ReturnToMenu(GameFlowState.Home);
+    }
+}

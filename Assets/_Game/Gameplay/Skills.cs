@@ -35,6 +35,7 @@ public partial class MatchManager
             Dodge(p);
             style[p.team].Add(25);
             sound.Say("petit_pont");
+            features.ForEach(x => x.Nutmeg(p.team));
             return true;
         }
         if (cmd.skill)

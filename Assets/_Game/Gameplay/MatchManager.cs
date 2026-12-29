@@ -70,6 +70,7 @@ public partial class MatchManager : MonoBehaviour
         state = State.Menu;
         sound = gameObject.AddComponent<AudioHub>();
         BuildPreview();
+        InitSession();
         LoadArena(setup.arena);
         sound.Menu();
     }
@@ -182,6 +183,7 @@ public partial class MatchManager : MonoBehaviour
     {
         keyboard.Poll(); keyboard2.Poll();
         UpdatePreview();
+        if (!paused) features.ForEach(x => x.Tick());
         sound.paused = paused;
         var pad = UnityEngine.InputSystem.Gamepad.current;
         bool start = pad != null && pad.startButton.wasPressedThisFrame;
@@ -370,6 +372,7 @@ public partial class MatchManager : MonoBehaviour
         if (Mathf.Abs(b.x) < config.length / 2 + 0.3f || Mathf.Abs(b.z) > config.goalWidth / 2) return;
         int scorer = b.x * Dir(0) > 0 ? 0 : 1;
         score.Goal(scorer);
+        features.ForEach(x => x.Goal(scorer));
         var author = Owner != null ? Owner : lastKicker;
         if (author != null && author.team == scorer) { scorers.TryGetValue(author, out int n); scorers[author] = n + 1; }
         if (setup.knockout && (score.Blue >= setup.goals || score.Red >= setup.goals))
