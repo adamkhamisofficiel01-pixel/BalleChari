@@ -102,6 +102,14 @@ public partial class MatchManager
 
     void OnGUI()
     {
+        bool released = Event.current.type == EventType.MouseUp;
+        GUI.changed = false;
+        DrawScreen();
+        if (released && GUI.changed) sound.Click();   // clic sur un bouton
+    }
+
+    void DrawScreen()
+    {
         var title = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
         if (state == State.Menu) { DrawMenu(title); return; }
 

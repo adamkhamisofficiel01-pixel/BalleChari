@@ -116,7 +116,7 @@ public partial class MatchManager : MonoBehaviour
     void Kickoff(int team, string text)
     {
         state = State.Kickoff; stateUntil = Time.time + 2f; message = text;
-        if (text != "BUT !") sound.Say("coup_envoi"); else sound.Say("but");
+        if (text != "BUT !") sound.Say("coup_envoi"); else { sound.Say("but"); sound.Goal(); }
         Owner = null; lastKicker = null; controlled = controlled2 = null;
         SetBallFree(true);
         Ball.linearVelocity = Vector3.zero; Ball.angularVelocity = Vector3.zero;
@@ -374,7 +374,7 @@ public partial class MatchManager : MonoBehaviour
         if (author != null && author.team == scorer) { scorers.TryGetValue(author, out int n); scorers[author] = n + 1; }
         if (setup.knockout && (score.Blue >= setup.goals || score.Red >= setup.goals))
         {
-            state = State.End; message = "K.O. !"; sound.Say("but");
+            state = State.End; message = "K.O. !"; { sound.Say("but"); sound.Goal(); }
             Owner = null; SetBallFree(true);
             Ball.linearVelocity = Vector3.zero;
             Ball.position = Vector3.up * 0.3f;
