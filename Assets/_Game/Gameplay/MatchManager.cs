@@ -40,6 +40,7 @@ public partial class MatchManager : MonoBehaviour
     void Start()
     {
         BuildField();
+        BuildFence();
         for (int t = 0; t < 2; t++)
         {
             float s = t == 0 ? -1 : 1;
@@ -184,6 +185,7 @@ public partial class MatchManager : MonoBehaviour
         keyboard.Poll(); keyboard2.Poll();
         UpdatePreview();
         if (!paused) features.ForEach(x => x.Tick());
+        WatchEnd();
         sound.paused = paused;
         var pad = UnityEngine.InputSystem.Gamepad.current;
         bool start = pad != null && pad.startButton.wasPressedThisFrame;
@@ -210,6 +212,7 @@ public partial class MatchManager : MonoBehaviour
             return;
         }
 
+        foreach (var p in players) p.KeepInside(config.length / 2 - 0.5f, config.width / 2 - 0.5f);
         var human = keyboard.Read();
         var human2 = keyboard2.Read();
         controlled = Select(0, controlled, human.change);
@@ -247,6 +250,7 @@ public partial class MatchManager : MonoBehaviour
             Ball.position = pos;
         }
         Ball.GetComponent<Renderer>().material.color = Time.time < specialUntil ? new Color(1f, 0.5f, 0f) : Color.white;
+        Contain();
         CheckGoal();
     }
 
@@ -318,6 +322,7 @@ public partial class MatchManager : MonoBehaviour
             Vector3 d = p.transform.position - Ball.position; d.y = 0;
             if (d.magnitude > config.controlRadius) continue;
             if (lastKicker != null && lastKicker != p && lastKicker.team == p.team) style[p.team].Add(5);
+            features.ForEach(x => x.Received(p, lastKicker));
             lastKicker = null;
             Owner = p; takenAt = Time.time;
             SetBallFree(false);

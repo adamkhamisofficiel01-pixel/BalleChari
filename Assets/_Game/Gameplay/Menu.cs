@@ -13,6 +13,10 @@ public partial class MatchManager
     public readonly Footballer[] captainPlayers = new Footballer[2];
     readonly GameObject[] caps = new GameObject[2];
     UiRoot ui;
+    [System.NonSerialized] public Challenges challenges;
+    [System.NonSerialized] public KingOfHood king;
+   
+    bool endSent;
 
     public string[] Arenas => arenas;
     public AudioHub Sound => sound;
@@ -28,6 +32,13 @@ public partial class MatchManager
     {
         settings = GameSettingsData.Load();
         features.Add(new GoalSlowMotion(settings));
+        var wall = new WallPass(this);
+        challenges = new Challenges(this);
+        king = new KingOfHood(this);
+        wall.success = challenges.Wall;
+        features.Add(wall);
+        features.Add(challenges);
+        features.Add(king);
         Ball.gameObject.AddComponent<BallContact>().wall = () => features.ForEach(f => f.WallBounce());
         ApplySettings();
         ui = new UiRoot(this);
@@ -88,6 +99,15 @@ public partial class MatchManager
             caps[t] = cap;
         }
         Ball.GetComponent<Renderer>().material.mainTexture = Resources.Load<Texture2D>("Balls/" + setup.ball);
+    }
+
+    // Prévient les modules une seule fois à la fin d'un match.
+    void WatchEnd()
+    {
+        if (state != State.End) { endSent = false; return; }
+        if (endSent) return;
+        endSent = true;
+        features.ForEach(f => f.Ended(score.Blue, score.Red));
     }
 
     void OnGUI() => ui?.Draw();

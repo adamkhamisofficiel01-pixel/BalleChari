@@ -69,15 +69,18 @@ public class TappiArena : MonoBehaviour
                 Deco(PrimitiveType.Cube, new Vector3(x + s * 2, 1.2f, z), new Vector3(0.03f, 2.4f, 0.03f), Color.white);
         }
 
-        // Long mur tagué côté premier but, tourné vers la caméra
-        var turn = Quaternion.Euler(0, -55, 0);
-        var center = new Vector3(-30, 3, 4);
-        Deco(PrimitiveType.Cube, center + turn * Vector3.forward * 0.4f, new Vector3(24.4f, 6.3f, 0.6f), C(0.45f, 0.4f, 0.34f)).transform.rotation = turn;
-        Picture("mur", center, new Vector2(24, 6), turn);
+        // Grands murs tagués couvrant tout l'arrière des deux buts, avec retour aux angles du fond
+        float depth = back + 6;
+        foreach (int s in new[] { -1, 1 })
+        {
+            float x = s * (L / 2 + 8);
+            Deco(PrimitiveType.Cube, new Vector3(x + s * 0.4f, 4, 0), new Vector3(0.6f, 8.2f, depth * 2), C(0.45f, 0.4f, 0.34f));
+            Picture("mur", new Vector3(x, 4, 0), new Vector2(depth * 2, 8), Quaternion.Euler(0, s * 90, 0));
+            Deco(PrimitiveType.Cube, new Vector3(s * (L / 2 + 5), 4, depth + 0.4f), new Vector3(6, 8.2f, 0.6f), C(0.55f, 0.48f, 0.38f));
+        }
 
-        // Autres murs derrière le public
-        Deco(PrimitiveType.Cube, new Vector3(0, 1.6f, back + 6), new Vector3(L + 4, 3.2f, 0.6f), C(0.55f, 0.52f, 0.5f));
-        Deco(PrimitiveType.Cube, new Vector3(L / 2 + 8, 1.6f, 0), new Vector3(0.6f, 3.2f, W + 8), C(0.55f, 0.52f, 0.5f));
+        // Mur du fond
+        Deco(PrimitiveType.Cube, new Vector3(0, 1.6f, depth), new Vector3(L + 4, 3.2f, 0.6f), C(0.55f, 0.52f, 0.5f));
 
         // Grands bâtiments
         for (int i = 0; i < 16; i++)

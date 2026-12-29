@@ -5,6 +5,7 @@ public class MenuView
 {
     readonly MatchManager m;
     public MenuView(MatchManager match) => m = match;
+    int challenge;
 
     void Next(GameFlowState s) => m.router.Go(s);
 
@@ -63,11 +64,15 @@ public class MenuView
                 if (Widgets.Button(y += 135, "COUP D'ENVOI")) m.StartMatch();
                 break;
             case GameFlowState.Hub:
-                GUI.DrawTexture(new Rect(Screen.width / 2f - 200, y, 400, 200), m.PreviewTexture);
-                GUI.enabled = false;
-                Widgets.Button(y += 210, "Défis de quartier (V6.3)");
-                Widgets.Button(y += 44, "Roi du quartier (V6.3)");
-                GUI.enabled = true;
+                GUI.DrawTexture(new Rect(Screen.width / 2f - 160, y, 320, 160), m.PreviewTexture);
+                d = Widgets.Cycle(y += 170, "Défi de quartier", m.challenges.Describe(challenge));
+                challenge = Widgets.Wrap(challenge + d, m.Arenas.Length);
+                if (Widgets.Button(y += 40, "Jouer ce défi"))
+                {
+                    setup.arena = challenge; setup.knockout = false; setup.twoPlayers = false;
+                    m.StartMatch();
+                }
+                if (Widgets.Button(y += 44, $"Roi du quartier : étape {Mathf.Min(m.king.Stage + 1, 10)}/10")) m.king.Start();
                 break;
             case GameFlowState.Settings:
                 Widgets.QuickAudio(y, m);

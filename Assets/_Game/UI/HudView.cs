@@ -24,6 +24,10 @@ public class HudView
             GUI.Label(new Rect(x, 82, 220, 24), m.style[t].Full ? "TIR SPÉCIAL PRÊT !" : m.catalog.captains[setup.captain[t]].name);
         }
 
+        float line = Screen.height - 56;
+        foreach (var feature in m.features)
+            if (feature.Status != null) { GUI.Label(new Rect(20, line, 700, 24), feature.Status); line -= 22; }
+
         float cx = Screen.width / 2f, h = Screen.height * 0.2f + 45;
         if (m.Ended)
         {
@@ -34,8 +38,8 @@ public class HudView
                 (best == m.captainPlayers[best.team] ? m.catalog.captains[setup.captain[best.team]].name : "un joueur " + (best.team == 0 ? a : b))
                 + ", " + goals + " but(s)";
             GUI.Box(new Rect(cx - 230, h, 460, 60), winner + "\n" + mvp);
-            if (Widgets.Button(h + 70, "Rejouer")) m.StartMatch();
-            if (Widgets.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
+            if (Widgets.Button(h + 70, m.king.Active ? "Continuer le Roi du quartier" : "Rejouer")) { if (m.king.Active) m.king.Start(); else m.StartMatch(); }
+            if (!m.king.Active && Widgets.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
             if (Widgets.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
         }
         if (!m.Paused) return;
