@@ -14,6 +14,11 @@ public partial class MatchManager : MonoBehaviour
     Footballer controlled2;
     Transform marker2;
     float played;
+    AudioHub sound;
+    [System.NonSerialized] public int cameraView;
+    public bool InMenu => state == State.Menu;
+    public float PlayerSpread => setup.twoPlayers && controlled != null && controlled2 != null
+        ? Mathf.Min(20f, Vector3.Distance(controlled.transform.position, controlled2.transform.position)) : 0;
     Footballer controlled, lastKicker;
     enum State { Kickoff, Playing, HalfTime, End, Menu }
     GameObject arena;
@@ -51,10 +56,10 @@ public partial class MatchManager : MonoBehaviour
         Ball.linearDamping = 0.6f;
         Ball.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-        var m = Factory.Shape(PrimitiveType.Sphere, "Selection", Vector3.zero, Vector3.one * 0.4f, Color.green);
+        var m = Factory.Shape(PrimitiveType.Cylinder, "Selection", Vector3.zero, new Vector3(1.6f, 0.02f, 1.6f), Color.green);
         Destroy(m.GetComponent<Collider>());
         marker = m.transform;
-        var m2 = Factory.Shape(PrimitiveType.Sphere, "Selection2", Vector3.down * 9, Vector3.one * 0.4f, new Color(1f, 0.5f, 0f));
+        var m2 = Factory.Shape(PrimitiveType.Cylinder, "Selection2", Vector3.down * 9, new Vector3(1.6f, 0.02f, 1.6f), new Color(1f, 0.5f, 0f));
         Destroy(m2.GetComponent<Collider>());
         marker2 = m2.transform;
 
@@ -63,6 +68,10 @@ public partial class MatchManager : MonoBehaviour
         cam.transform.LookAt(Vector3.zero);
         cam.fieldOfView = 55;
         state = State.Menu;
+        sound = gameObject.AddComponent<AudioHub>();
+        BuildPreview();
+        LoadArena(setup.arena);
+        sound.Menu();
     }
 
     // Pour ajouter un terrain : un nom ici et une ligne dans LoadArena.
@@ -107,6 +116,7 @@ public partial class MatchManager : MonoBehaviour
     void Kickoff(int team, string text)
     {
         state = State.Kickoff; stateUntil = Time.time + 2f; message = text;
+        if (text != "BUT !") sound.Say("coup_envoi"); else sound.Say("but");
         Owner = null; lastKicker = null; controlled = controlled2 = null;
         SetBallFree(true);
         Ball.linearVelocity = Vector3.zero; Ball.angularVelocity = Vector3.zero;
@@ -171,8 +181,12 @@ public partial class MatchManager : MonoBehaviour
     void Update()
     {
         keyboard.Poll(); keyboard2.Poll();
+        UpdatePreview();
+        sound.paused = paused;
+        var pad = UnityEngine.InputSystem.Gamepad.current;
+        bool start = pad != null && pad.startButton.wasPressedThisFrame;
         var k = UnityEngine.InputSystem.Keyboard.current;
-        if (k != null && k.escapeKey.wasPressedThisFrame && state != State.End && state != State.Menu)
+        if ((start || (k != null && k.escapeKey.wasPressedThisFrame)) && state != State.End && state != State.Menu)
         {
             paused = !paused;
             Time.timeScale = paused ? 0 : 1;
@@ -358,9 +372,9 @@ public partial class MatchManager : MonoBehaviour
         score.Goal(scorer);
         var author = Owner != null ? Owner : lastKicker;
         if (author != null && author.team == scorer) { scorers.TryGetValue(author, out int n); scorers[author] = n + 1; }
-        if (setup.knockout && (score.Blue >= 3 || score.Red >= 3))
+        if (setup.knockout && (score.Blue >= setup.goals || score.Red >= setup.goals))
         {
-            state = State.End; message = "K.O. !";
+            state = State.End; message = "K.O. !"; sound.Say("but");
             Owner = null; SetBallFree(true);
             Ball.linearVelocity = Vector3.zero;
             Ball.position = Vector3.up * 0.3f;
@@ -371,7 +385,7 @@ public partial class MatchManager : MonoBehaviour
 
     void LateUpdate()
     {
-        if (controlled != null) marker.position = controlled.transform.position + Vector3.up * 1.6f;
-        marker2.position = controlled2 != null ? controlled2.transform.position + Vector3.up * 1.6f : Vector3.down * 9;
+        if (controlled != null) marker.position = controlled.transform.position + Vector3.down * 0.95f;
+        marker2.position = controlled2 != null ? controlled2.transform.position + Vector3.down * 0.95f : Vector3.down * 9;
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 public class MatchSetup
 {
     public bool twoPlayers, knockout;
-    public int minutes = 6, ball, arena;
+    public int minutes = 6, goals = 3, ball, arena;
     public int[] jersey = { 0, 1 }, captain = { 0, 1 };
 }
 

@@ -1,46 +1,52 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// C : changer de vue. Molette ou Page préc./suiv. : zoomer et dézoomer.
+// C ou bouton Select : changer de vue. Molette : zoom.
 public class CameraRig : MonoBehaviour
 {
-    // nom, angle horizontal, distance, hauteur, suit le ballon
-    readonly (string name, float yaw, float dist, float height, float follow)[] views =
-    {
-        ("Télé", 0, 36, 17, 0f),
-        ("Proche", 0, 25, 10, 0.8f),
-        ("Diagonale", 28, 36, 16, 0.3f),
-        ("Haute", 0, 26, 32, 0.3f),
-    };
-    int view;
-    float fov = 55;
     public MatchManager match;
+    // nom, distance, hauteur, suivi du ballon
+    readonly (string name, float dist, float height, float follow)[] views =
+    {
+        ("Street PSP", 22, 11, 0.85f), ("Large 2J", 34, 18, 0.35f), ("Haute", 26, 30, 0.4f),
+    };
+    float zoom;
+    Vector3 target, speed;
 
     void LateUpdate()
     {
+        var cam = GetComponent<Camera>();
+        if (match.InMenu)   // lent survol du stade choisi
+        {
+            var orbit = Quaternion.Euler(0, Mathf.Sin(Time.unscaledTime * 0.15f) * 35, 0);
+            transform.position = orbit * new Vector3(0, 17, -38);
+            transform.LookAt(new Vector3(0, 3, 2));
+            cam.fieldOfView = 55;
+            return;
+        }
         var k = Keyboard.current;
-        if (k != null)
-        {
-            if (k.cKey.wasPressedThisFrame) view = (view + 1) % views.Length;
-            if (k.pageUpKey.wasPressedThisFrame) fov -= 6;
-            if (k.pageDownKey.wasPressedThisFrame) fov += 6;
-        }
+        var pad = Gamepad.current;
+        if ((k != null && k.cKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame))
+            match.cameraView++;
         var mouse = Mouse.current;
-        if (mouse != null)
-        {
-            float wheel = mouse.scroll.ReadValue().y;
-            if (wheel != 0) fov -= Mathf.Sign(wheel) * 3;
-        }
-        fov = Mathf.Clamp(fov, 30, 75);
+        if (mouse != null) zoom = Mathf.Clamp(zoom - mouse.scroll.ReadValue().y * 3f, -18, 18);
 
-        var v = views[view];
-        var target = new Vector3(match.Ball.position.x * v.follow, 3, 1);
-        var pos = target + Quaternion.Euler(0, v.yaw, 0) * new Vector3(0, v.height - 3, -v.dist);
-        transform.position = Vector3.Lerp(transform.position, pos, 6 * Time.unscaledDeltaTime);
-        transform.rotation = Quaternion.LookRotation(target - pos);
-        GetComponent<Camera>().fieldOfView = fov;
+        var v = views[match.cameraView % views.Length];
+        var ball = match.Ball.position;
+        var velocity = match.Ball.isKinematic ? Vector3.zero : match.Ball.linearVelocity;
+        // Anticipation : la caméra regarde un peu devant le ballon.
+        float ahead = Mathf.Clamp(velocity.x * 0.25f, -4f, 4f);
+        var wanted = new Vector3(ball.x * v.follow + ahead, 1.5f, ball.z * 0.3f);
+        target = Vector3.SmoothDamp(target, wanted, ref speed, 0.25f);
+        transform.position = target + new Vector3(0, v.height - 1.5f, -v.dist);
+        transform.LookAt(target);
+        float fov = 52 + zoom + Mathf.Clamp(velocity.magnitude * 0.3f, 0, 8) + match.PlayerSpread * 0.6f;
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Clamp(fov, 30, 80), 4 * Time.unscaledDeltaTime);
     }
 
-    void OnGUI() => GUI.Label(new Rect(20, Screen.height - 30, 600, 24),
-        $"Vue : {views[view].name}  (C : changer, molette : zoom)");
+    void OnGUI()
+    {
+        if (!match.InMenu)
+            GUI.Label(new Rect(20, Screen.height - 30, 600, 24), $"Vue : {views[match.cameraView % views.Length].name}  (C : changer, molette : zoom)");
+    }
 }

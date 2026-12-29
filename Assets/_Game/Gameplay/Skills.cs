@@ -34,6 +34,7 @@ public partial class MatchManager
             rival.stunUntil = Time.time + 0.6f;
             Dodge(p);
             style[p.team].Add(25);
+            sound.Say("petit_pont");
             return true;
         }
         if (cmd.skill)

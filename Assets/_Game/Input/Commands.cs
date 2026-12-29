@@ -13,10 +13,24 @@ public class KeyboardInput : ICommandSource
     PlayerCommand latch;
 
     public KeyboardInput(bool second = false) => this.second = second;
+    // 1re manette pour le joueur 1, 2e pour le joueur 2.
+    Gamepad Pad() => Gamepad.all.Count > (second ? 1 : 0) ? Gamepad.all[second ? 1 : 0] : null;
+
     public void Clear() => latch = default;
 
     public void Poll()
     {
+        var pad = Pad();
+        if (pad != null)
+        {
+            latch.pass |= pad.buttonSouth.wasPressedThisFrame;
+            latch.shoot |= pad.buttonWest.wasPressedThisFrame;
+            latch.tackle |= pad.buttonEast.wasPressedThisFrame;
+            latch.nutmeg |= pad.buttonNorth.wasPressedThisFrame;
+            latch.change |= pad.leftShoulder.wasPressedThisFrame;
+            latch.skill |= pad.rightShoulder.wasPressedThisFrame;
+            latch.special |= pad.rightTrigger.wasPressedThisFrame;
+        }
         var k = Keyboard.current;
         if (k == null) return;
         latch.pass |= (second ? k.kKey : k.eKey).wasPressedThisFrame;
@@ -45,7 +59,9 @@ public class KeyboardInput : ICommandSource
             x += (k.rightArrowKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed ? 1 : 0);
             z += (k.upArrowKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed ? 1 : 0);
         }
-        c.move = new Vector3(x, 0, z).normalized;
+        var pad = Pad();
+        if (pad != null) { var stick = pad.leftStick.ReadValue(); x += stick.x; z += stick.y; }
+        c.move = Vector3.ClampMagnitude(new Vector3(x, 0, z), 1f);
         return c;
     }
 }
