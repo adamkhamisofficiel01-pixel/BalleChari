@@ -64,7 +64,7 @@ public partial class MatchManager
 
         curve = 0; header = speed == 18f ? p : null;
         Ball.linearVelocity = dir * speed + Vector3.up * lift;
-        lastKicker = p; kickedAt = Time.time;
+        lastKicker = p; kickedAt = p.kickAt = Time.time;
         p.defendReady = Time.time + config.defendCooldown;
         if (p == controlled) keyboard.Consume(); else if (p == controlled2) keyboard2.Consume();
         return true;

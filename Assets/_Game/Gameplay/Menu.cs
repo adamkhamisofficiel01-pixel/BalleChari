@@ -46,6 +46,8 @@ public partial class MatchManager
         contact.wall = () => features.ForEach(f => f.WallBounce());
         ApplySettings();
         ui = new UiRoot(this);
+        for (int i = 0; i < players.Count; i++)
+            players[i].gameObject.AddComponent<Humanoid>().Build(Color.Lerp(new Color(0.24f, 0.14f, 0.08f), new Color(0.62f, 0.42f, 0.28f), i % 5 / 4f));
     }
 
     public void ApplySettings()
@@ -54,9 +56,27 @@ public partial class MatchManager
         sound.effects = settings.effects;
         sound.voice = settings.voice;
         cameraView = settings.camera;
+        StyleCursor();
     }
 
     void OnApplicationQuit() => settings?.Save();
+
+    // Indicateur du joueur contrôlé.
+    void StyleCursor()
+    {
+        Color[] first = { Color.green, new Color(1f, 0.8f, 0.1f), Color.white };
+        Color[] second = { new Color(1f, 0.5f, 0f), Color.magenta, Color.black };
+        var marks = new[] { marker, marker2 };
+        for (int i = 0; i < 2; i++)
+        {
+            var mat = marks[i].GetComponent<Renderer>().material;
+            mat.shader = Shader.Find("Sprites/Default");
+            var c = (i == 0 ? first : second)[settings.cursor % 3];
+            c.a = settings.cursorOpacity;
+            mat.color = c;
+            marks[i].localScale = new Vector3(1.6f * settings.cursorSize, 0.02f, 1.6f * settings.cursorSize);
+        }
+    }
 
     public void ShowArena() => LoadArena(setup.arena);
 
@@ -100,7 +120,7 @@ public partial class MatchManager
             captain.speedMul = card.speed; captain.shotMul = card.shot;
             captainPlayers[t] = captain;
             if (caps[t] != null) continue;
-            var cap = Factory.Shape(PrimitiveType.Cylinder, "Brassard", captain.transform.position, new Vector3(1.05f, 0.08f, 1.05f), Color.yellow);
+            var cap = Factory.Shape(PrimitiveType.Cylinder, "Brassard", captain.transform.position, new Vector3(0.68f, 0.05f, 0.46f), Color.yellow);
             Destroy(cap.GetComponent<Collider>());
             cap.transform.SetParent(captain.transform, true);
             cap.transform.localPosition = Vector3.up * 0.35f;
@@ -115,10 +135,10 @@ public partial class MatchManager
                 if (p.team != t || p.keeper) continue;
                 p.joga = count++ < config.jogaPerTeam;
                 if (!p.joga || p.transform.Find("Bandeau") != null) continue;
-                var band = Factory.Shape(PrimitiveType.Cylinder, "Bandeau", p.transform.position, new Vector3(1.03f, 0.05f, 1.03f), Color.white);
+                var band = Factory.Shape(PrimitiveType.Cylinder, "Bandeau", p.transform.position, new Vector3(0.44f, 0.035f, 0.44f), Color.white);
                 Destroy(band.GetComponent<Collider>());
                 band.transform.SetParent(p.transform, true);
-                band.transform.localPosition = Vector3.up * 0.7f;
+                band.transform.localPosition = Vector3.up * 0.9f;
             }
         }
         Ball.GetComponent<Renderer>().material.mainTexture = Resources.Load<Texture2D>("Balls/" + setup.ball);

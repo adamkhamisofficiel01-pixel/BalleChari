@@ -382,6 +382,7 @@ public partial class MatchManager : MonoBehaviour
     void Release(Footballer p)
     {
         Owner = null; lastKicker = p; kickedAt = Time.time;
+        p.kickAt = Time.time;
         SetBallFree(true);
     }
 

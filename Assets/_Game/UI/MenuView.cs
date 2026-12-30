@@ -3,6 +3,9 @@ using UnityEngine;
 public class MenuView
 {
     readonly MatchManager m;
+    readonly Texture2D[] backgrounds = Resources.LoadAll<Texture2D>("Backgrounds");
+    int background;
+    bool wasElsewhere = true;
     public MenuView(MatchManager match) => m = match;
     int challenge;
 
@@ -11,6 +14,12 @@ public class MenuView
     public void Draw()
     {
         var setup = m.setup; var screen = m.router.Current; float y = 70; int d;
+        // Fond tiré au sort à chaque retour à l'accueil.
+        bool home = screen == GameFlowState.Home || screen == GameFlowState.Play;
+        if (home && wasElsewhere && backgrounds.Length > 0) background = Random.Range(0, backgrounds.Length);
+        wasElsewhere = !home;
+        if (home && backgrounds.Length > 0)
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), backgrounds[background], ScaleMode.ScaleAndCrop);
         Widgets.Veil(new Rect(Screen.width / 2f - 280, 5, 560, Screen.height - 10));
         GUI.Label(new Rect(0, 12, Screen.width, 40), "BALLE CHARI", Widgets.Title());
         switch (screen)
@@ -75,7 +84,8 @@ public class MenuView
                 break;
             case GameFlowState.Settings:
                 Widgets.QuickAudio(y, m);
-                y += 130;
+                y += 126;
+                Cursor(ref y);
                 break;
             case GameFlowState.MainSettings:
                 MainSettings(ref y);
@@ -144,5 +154,18 @@ public class MenuView
             s.device = 0; s.deadLeft = 0.2f; s.deadTrigger = 0.3f; s.invertX = s.invertY = false;
         }
         y -= 4;
+    }
+
+    void Cursor(ref float y)
+    {
+        var s = m.settings;
+        string[] styles = { "Classique", "Joga Bonito", "Contraste élevé" };
+        int c = m.focus.Cycle(y, "Curseur", styles[s.cursor % 3]);
+        s.cursor = Widgets.Wrap(s.cursor + c, 3);
+        int size = m.focus.Cycle(y += 34, "Taille", s.cursorSize.ToString("0.0"));
+        s.cursorSize = Mathf.Clamp(s.cursorSize + size * 0.1f, 0.6f, 1.6f);
+        int o = m.focus.Cycle(y += 34, "Opacité", s.cursorOpacity.ToString("0.0"));
+        s.cursorOpacity = Mathf.Clamp(s.cursorOpacity + o * 0.1f, 0.3f, 1f);
+        if (c != 0 || size != 0 || o != 0) m.ApplySettings();
     }
 }

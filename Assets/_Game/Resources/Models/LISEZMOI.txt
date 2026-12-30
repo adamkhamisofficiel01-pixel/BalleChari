@@ -1,0 +1,1 @@
+Placez ici un prefab nommé Joueur (avec Animator : float Speed, trigger Kick) pour remplacer le mannequin.
