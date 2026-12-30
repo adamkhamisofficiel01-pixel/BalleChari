@@ -47,10 +47,12 @@ public partial class MatchManager
     // Hauteur du saut et inclinaison pendant la glissade puis le relevé.
     void Pose(Footballer p)
     {
-        float jump = Time.time < p.jumpUntil ? Mathf.Sin((1 - (p.jumpUntil - Time.time) / config.jumpTime) * Mathf.PI) * 1.2f : 0;
+        float air = Mathf.Max(p.jumpUntil, p.acroUntil);
+        float jump = Time.time < air ? Mathf.Sin((1 - (air - Time.time) / config.jumpTime) * Mathf.PI) * 1.2f : 0;
         var pos = p.body.position;
         if (Mathf.Abs(pos.y - 1 - jump) > 0.01f) { pos.y = 1 + jump; p.body.position = p.transform.position = pos; }
         float tilt = p.lunging ? 70f : 70f * Mathf.Clamp01((p.downUntil - Time.time) / config.tackleStun * 1.6f);
-        p.transform.rotation = tilt > 0.5f ? Quaternion.LookRotation(p.facing) * Quaternion.Euler(tilt, 0, 0) : Quaternion.identity;
+        if (p.acroBack && Time.time < p.acroUntil) tilt = -100f;
+        p.transform.rotation = Mathf.Abs(tilt) > 0.5f ? Quaternion.LookRotation(p.facing) * Quaternion.Euler(tilt, 0, 0) : Quaternion.identity;
     }
 }

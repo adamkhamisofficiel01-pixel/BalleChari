@@ -20,7 +20,7 @@ public partial class MatchManager : MonoBehaviour
     public float PlayerSpread => setup.twoPlayers && controlled != null && controlled2 != null
         ? Mathf.Min(20f, Vector3.Distance(controlled.transform.position, controlled2.transform.position)) : 0;
     Footballer controlled, lastKicker;
-    enum State { Kickoff, Playing, HalfTime, End, Menu }
+    enum State { Kickoff, Playing, HalfTime, End, Menu, Replay }
     GameObject arena;
     State state;
     float stateUntil, timeLeft;
@@ -100,6 +100,7 @@ public partial class MatchManager : MonoBehaviour
 
     void NewMatch()
     {
+        StopReplay();
         score = new Score();
         scorers.Clear(); played = 0; message = "";
         half = 1;
@@ -135,7 +136,7 @@ public partial class MatchManager : MonoBehaviour
         p.body.linearVelocity = Vector3.zero;
         p.transform.localScale = Vector3.one;
         p.lunging = false; p.stunUntil = 0;
-        p.blockUntil = p.jumpUntil = p.downUntil = 0; p.transform.rotation = Quaternion.identity; p.dodgeUntil = 0;
+        p.blockUntil = p.jumpUntil = p.downUntil = p.acroUntil = 0; p.transform.rotation = Quaternion.identity; p.dodgeUntil = 0;
         specialUntil = 0;
         p.facing = Vector3.right * Dir(p.team);
     }
@@ -187,6 +188,7 @@ public partial class MatchManager : MonoBehaviour
         UpdatePreview();
         if (!paused) features.ForEach(x => x.Tick());
         WatchEnd();
+        PlayReplay();
         focus.Poll();
         sound.paused = paused;
         bool start = PadReader.Pressed(0, PadButton.Start) || PadReader.Pressed(1, PadButton.Start);
@@ -201,7 +203,10 @@ public partial class MatchManager : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (state == State.Replay) return;
         if (state != State.Playing) { Wait(); return; }
+        Record();
+        BendBall();
 
         played += Time.fixedDeltaTime;
         if (!setup.knockout) timeLeft -= Time.fixedDeltaTime;
@@ -229,6 +234,7 @@ public partial class MatchManager : MonoBehaviour
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
             p.transform.localScale = Vector3.one;
+            if (TryAerial(p, cmd)) continue;
             if (Defend(p, cmd, isHuman ? config.playerSpeed : config.aiSpeed)) continue;
             if (TrySkill(p, cmd)) continue;
             if (Time.time < p.dodgeUntil)
@@ -328,6 +334,7 @@ public partial class MatchManager : MonoBehaviour
         {
             if (p == Owner || Time.time < p.stunUntil || p.lunging && Owner != null || (p == lastKicker && Time.time - kickedAt < 0.35f)) continue;
             if (Owner != null && (!p.keeper || Owner.team == p.team || Owner.keeper || HeldTime < config.protectTime)) continue;
+            if (!p.keeper && Ball.position.y > 1.3f) continue;   // ballon aérien : tête ou reprise
             Vector3 d = p.transform.position - Ball.position; d.y = 0;
             if (d.magnitude > config.controlRadius * (p.joga ? config.jogaControl : 1f)) continue;
             if (lastKicker != null && lastKicker != p && lastKicker.team == p.team) style[p.team].Add(5);
@@ -369,6 +376,7 @@ public partial class MatchManager : MonoBehaviour
         if (shoot && power > 0.9f) dir = Quaternion.Euler(0, Random.Range(-12f, 12f), 0) * dir;   // surcharge : dévissage
         float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : Mathf.Lerp(9f, 20f, power);
         Ball.linearVelocity = dir * speed + Vector3.up * (shoot ? power * power * 4f : 0f);
+        StyleKick(p, dir, shoot, power);
     }
 
     void Release(Footballer p)
@@ -401,6 +409,9 @@ public partial class MatchManager : MonoBehaviour
             Ball.position = Vector3.up * 0.3f;
             return;
         }
+        if (header != null && header == author) OnHeaderGoal?.Invoke(header);
+        header = null;
+        if (StartReplay(1 - scorer)) { sound.Say("but"); sound.Goal(); return; }
         Kickoff(1 - scorer, "BUT !");
     }
 

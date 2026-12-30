@@ -9,7 +9,8 @@ public class Footballer : MonoBehaviour
     public Rigidbody body;
 
     public float lungeUntil, stunUntil;
-    public bool lunging, joga;
+    public bool lunging, joga, acroBack;
+    public float acroUntil;
     public float blockUntil, jumpUntil, downUntil, defendReady, tackleReady;
     public float speedMul = 1f, shotMul = 1f;
     public float dodgeUntil, skillReady;

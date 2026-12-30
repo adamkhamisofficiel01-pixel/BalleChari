@@ -4,7 +4,7 @@ using UnityEngine;
 [System.Serializable]
 public class GameSettingsData
 {
-    public bool musicOn = true, slowMotion = true;
+    public bool musicOn = true, slowMotion = true, replay = true;
     public float music = 0.6f, effects = 0.8f, voice = 1f, fov, lookAhead = 0.25f;
     public int camera, device;
     public float deadLeft = 0.2f, deadTrigger = 0.3f;

@@ -74,6 +74,7 @@ public partial class MatchManager
         paused = false; Time.timeScale = 1f;
         settings.Save();
         features.ForEach(f => f.ResetState());
+        StopReplay();
         state = State.Menu;
         router.Reset();
         if (screen != GameFlowState.Home) { router.Go(GameFlowState.Play); router.Go(screen); }

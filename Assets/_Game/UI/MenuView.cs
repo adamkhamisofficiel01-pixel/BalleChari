@@ -104,6 +104,7 @@ public class MenuView
         s.fov = Mathf.Clamp(s.fov + f * 4, -12, 16);
         int a = m.focus.Cycle(y += 34, "Anticipation", s.lookAhead.ToString("0.00"));
         s.lookAhead = Mathf.Clamp(s.lookAhead + a * 0.05f, 0, 0.5f);
+        if (Toggle(y += 34, "Replay de but", s.replay)) { s.replay = !s.replay; m.ApplySettings(); }
         int r = m.focus.Cycle(y += 34, "Ralentis de but", s.slowMotion ? "Activés" : "Désactivés");
         if (r != 0) s.slowMotion = !s.slowMotion;
         if (m.focus.Cycle(y += 34, "Plein écran", Screen.fullScreen ? "Oui" : "Non") != 0) Screen.fullScreen = !Screen.fullScreen;

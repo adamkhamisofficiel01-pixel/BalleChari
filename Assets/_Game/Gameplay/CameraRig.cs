@@ -24,6 +24,14 @@ public class CameraRig : MonoBehaviour
             cam.fieldOfView = 55;
             return;
         }
+        if (match.Replaying)   // caméra dédiée au replay
+        {
+            var focus = match.Ball.transform.position;
+            transform.position = focus + new Vector3(-Mathf.Sign(focus.x) * 7f, 4f, -9f);
+            transform.LookAt(focus);
+            cam.fieldOfView = 40;
+            return;
+        }
         var k = Keyboard.current;
         if ((k != null && k.cKey.wasPressedThisFrame) || PadReader.Pressed(0, PadButton.View))
             match.cameraView++;

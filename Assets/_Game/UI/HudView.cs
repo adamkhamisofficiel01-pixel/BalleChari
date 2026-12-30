@@ -42,6 +42,7 @@ public class HudView
             if (!m.king.Active && m.focus.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
             if (m.focus.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
         }
+        if (m.ShowPopup && !m.Paused) GUI.Label(new Rect(0, Screen.height * 0.28f, Screen.width, 40), m.Popup, title);
         float charge = m.Charge;
         if (charge > 0 && !m.Paused)
         {
