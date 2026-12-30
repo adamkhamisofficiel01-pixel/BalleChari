@@ -16,38 +16,38 @@ public class MenuView
         switch (screen)
         {
             case GameFlowState.Home:
-                if (Widgets.Button(y, "Jouer")) Next(GameFlowState.Play);
-                if (Widgets.Button(y += 46, "Menu")) Next(GameFlowState.Hub);
-                if (Widgets.Button(y += 46, "Settings")) Next(GameFlowState.Settings);
-                if (Widgets.Button(y += 46, "Main Settings")) Next(GameFlowState.MainSettings);
-                if (Widgets.Button(y += 46, "Quitter le jeu")) Application.Quit();
+                if (m.focus.Button(y, "Jouer")) Next(GameFlowState.Play);
+                if (m.focus.Button(y += 46, "Menu")) Next(GameFlowState.Hub);
+                if (m.focus.Button(y += 46, "Settings")) Next(GameFlowState.Settings);
+                if (m.focus.Button(y += 46, "Main Settings")) Next(GameFlowState.MainSettings);
+                if (m.focus.Button(y += 46, "Quitter le jeu")) Application.Quit();
                 return;
             case GameFlowState.Play:
-                if (Widgets.Button(y, "vs IA")) { setup.twoPlayers = false; Next(GameFlowState.Format); }
-                if (Widgets.Button(y += 46, "1v1 Local (2 joueurs)")) { setup.twoPlayers = true; Next(GameFlowState.Format); }
+                if (m.focus.Button(y, "vs IA")) { setup.twoPlayers = false; Next(GameFlowState.Format); }
+                if (m.focus.Button(y += 46, "1v1 Local (2 joueurs)")) { setup.twoPlayers = true; Next(GameFlowState.Format); }
                 break;
             case GameFlowState.Format:
-                if (Widgets.Cycle(y, "Format", setup.knockout ? "K.O." : "Match complet") != 0) setup.knockout = !setup.knockout;
-                d = Widgets.Cycle(y += 34, setup.knockout ? "Buts" : "Durée", setup.knockout ? setup.goals.ToString() : setup.minutes + " minutes");
+                if (m.focus.Cycle(y, "Format", setup.knockout ? "K.O." : "Match complet") != 0) setup.knockout = !setup.knockout;
+                d = m.focus.Cycle(y += 34, setup.knockout ? "Buts" : "Durée", setup.knockout ? setup.goals.ToString() : setup.minutes + " minutes");
                 if (d != 0 && setup.knockout) setup.goals = Widgets.Wrap(setup.goals - 1 + d, 10) + 1;
                 else if (d != 0) setup.minutes = Widgets.Wrap(setup.minutes / 2 - 1 + d, 5) * 2 + 2;
-                if (Widgets.Button(y += 46, "Suivant : stade")) { m.ShowArena(); Next(GameFlowState.Stadium); }
+                if (m.focus.Button(y += 46, "Suivant : stade")) { m.ShowArena(); Next(GameFlowState.Stadium); }
                 break;
             case GameFlowState.Stadium:
-                d = Widgets.Cycle(y, "Stade", m.Arenas[setup.arena]);
+                d = m.focus.Cycle(y, "Stade", m.Arenas[setup.arena]);
                 if (d != 0) { setup.arena = Widgets.Wrap(setup.arena + d, m.Arenas.Length); m.ShowArena(); }
-                if (Widgets.Button(y += 46, "Suivant : ballon")) Next(GameFlowState.BallChoice);
+                if (m.focus.Button(y += 46, "Suivant : ballon")) Next(GameFlowState.BallChoice);
                 break;
             case GameFlowState.BallChoice:
-                d = Widgets.Cycle(y, "Ballon", m.catalog.balls[setup.ball]);
+                d = m.focus.Cycle(y, "Ballon", m.catalog.balls[setup.ball]);
                 if (d != 0) { setup.ball = Widgets.Wrap(setup.ball + d, m.catalog.balls.Length); m.ShowArena(); }
                 GUI.DrawTextureWithTexCoords(new Rect(Screen.width / 2f - 80, y += 40, 160, 200), m.PreviewTexture, new Rect(0.3f, 0, 0.4f, 1));
-                if (Widgets.Button(y += 210, "Suivant : maillots")) Next(GameFlowState.Jerseys);
+                if (m.focus.Button(y += 210, "Suivant : maillots")) Next(GameFlowState.Jerseys);
                 break;
             case GameFlowState.Jerseys:
                 for (int t = 0; t < 2; t++)
                 {
-                    d = Widgets.Cycle(y, "Maillot équipe " + (t + 1), m.catalog.jerseys[setup.jersey[t]].name);
+                    d = m.focus.Cycle(y, "Maillot équipe " + (t + 1), m.catalog.jerseys[setup.jersey[t]].name);
                     if (d != 0)
                     {
                         int n = m.catalog.jerseys.Length;
@@ -55,23 +55,23 @@ public class MenuView
                         if (setup.jersey[t] == setup.jersey[1 - t]) setup.jersey[t] = Widgets.Wrap(setup.jersey[t] + d, n);
                         m.ShowArena();
                     }
-                    d = Widgets.Cycle(y += 34, "Capitaine " + (t + 1), m.catalog.captains[setup.captain[t]].name);
+                    d = m.focus.Cycle(y += 34, "Capitaine " + (t + 1), m.catalog.captains[setup.captain[t]].name);
                     if (d != 0) setup.captain[t] = Widgets.Wrap(setup.captain[t] + d, m.catalog.captains.Length);
                     y += 34;
                 }
                 GUI.DrawTexture(new Rect(Screen.width / 2f - 130, y, 260, 130), m.PreviewTexture);
-                if (Widgets.Button(y += 135, "COUP D'ENVOI")) m.StartMatch();
+                if (m.focus.Button(y += 135, "COUP D'ENVOI")) m.StartMatch();
                 break;
             case GameFlowState.Hub:
                 GUI.DrawTexture(new Rect(Screen.width / 2f - 160, y, 320, 160), m.PreviewTexture);
-                d = Widgets.Cycle(y += 170, "Défi de quartier", m.challenges.Describe(challenge));
+                d = m.focus.Cycle(y += 170, "Défi de quartier", m.challenges.Describe(challenge));
                 challenge = Widgets.Wrap(challenge + d, m.Arenas.Length);
-                if (Widgets.Button(y += 40, "Jouer ce défi"))
+                if (m.focus.Button(y += 40, "Jouer ce défi"))
                 {
                     setup.arena = challenge; setup.knockout = false; setup.twoPlayers = false;
                     m.StartMatch();
                 }
-                if (Widgets.Button(y += 44, $"Roi du quartier : étape {Mathf.Min(m.king.Stage + 1, 10)}/10")) m.king.Start();
+                if (m.focus.Button(y += 44, $"Roi du quartier : étape {Mathf.Min(m.king.Stage + 1, 10)}/10")) m.king.Start();
                 break;
             case GameFlowState.Settings:
                 Widgets.QuickAudio(y, m);
@@ -80,29 +80,68 @@ public class MenuView
             case GameFlowState.MainSettings:
                 MainSettings(ref y);
                 break;
+            case GameFlowState.Calibration:
+                Calibration(ref y);
+                break;
+            case GameFlowState.Assists:
+                var s = m.settings;
+                if (Toggle(y, "Passes assistées", s.assistPass)) { s.assistPass = !s.assistPass; m.ApplySettings(); }
+                if (Toggle(y += 36, "Tirs assistés", s.assistShot)) { s.assistShot = !s.assistShot; m.ApplySettings(); }
+                if (Toggle(y += 36, "Défense assistée", s.assistDefense)) { s.assistDefense = !s.assistDefense; m.ApplySettings(); }
+                if (Toggle(y += 36, "Récupération assistée", s.assistRecover)) { s.assistRecover = !s.assistRecover; m.ApplySettings(); }
+                break;
         }
-        if (Widgets.Button(y + 46, "Retour")) m.router.Back();
+        if (m.focus.Button(y + 46, "Retour")) m.router.Back();
     }
 
     void MainSettings(ref float y)
     {
         var s = m.settings;
         string[] cameras = { "Street PSP", "Large 2J", "Haute" };
-        int d = Widgets.Cycle(y, "Caméra", cameras[s.camera % 3]);
+        int d = m.focus.Cycle(y, "Caméra", cameras[s.camera % 3]);
         if (d != 0) s.camera = Widgets.Wrap(s.camera + d, 3);
-        int f = Widgets.Cycle(y += 34, "Champ de vision", (52 + s.fov).ToString());
+        int f = m.focus.Cycle(y += 34, "Champ de vision", (52 + s.fov).ToString());
         s.fov = Mathf.Clamp(s.fov + f * 4, -12, 16);
-        int a = Widgets.Cycle(y += 34, "Anticipation", s.lookAhead.ToString("0.00"));
+        int a = m.focus.Cycle(y += 34, "Anticipation", s.lookAhead.ToString("0.00"));
         s.lookAhead = Mathf.Clamp(s.lookAhead + a * 0.05f, 0, 0.5f);
-        int r = Widgets.Cycle(y += 34, "Ralentis de but", s.slowMotion ? "Activés" : "Désactivés");
+        int r = m.focus.Cycle(y += 34, "Ralentis de but", s.slowMotion ? "Activés" : "Désactivés");
         if (r != 0) s.slowMotion = !s.slowMotion;
-        if (Widgets.Cycle(y += 34, "Plein écran", Screen.fullScreen ? "Oui" : "Non") != 0) Screen.fullScreen = !Screen.fullScreen;
-        int q = Widgets.Cycle(y += 34, "Graphismes", QualitySettings.names[QualitySettings.GetQualityLevel()]);
+        if (m.focus.Cycle(y += 34, "Plein écran", Screen.fullScreen ? "Oui" : "Non") != 0) Screen.fullScreen = !Screen.fullScreen;
+        int q = m.focus.Cycle(y += 34, "Graphismes", QualitySettings.names[QualitySettings.GetQualityLevel()]);
         if (q != 0) QualitySettings.SetQualityLevel(Widgets.Wrap(QualitySettings.GetQualityLevel() + q, QualitySettings.names.Length), true);
         if (d != 0 || f != 0 || a != 0 || r != 0) m.ApplySettings();
-        float x = Screen.width / 2f - 260;
-        var names = PadReader.Devices().ConvertAll(p => p.displayName);
-        GUI.Label(new Rect(x, y += 34, 540, 44), $"Manettes détectées : {names.Count}  {string.Join(", ", names)}\nBouton enfoncé : {PadReader.Held()}");
-        y += 8;
+        if (m.focus.Button(y += 36, "Calibrage manette")) Next(GameFlowState.Calibration);
+        if (m.focus.Button(y += 42, "Assistances IA")) Next(GameFlowState.Assists);
+    }
+
+    bool Toggle(float y, string label, bool on) => m.focus.Cycle(y, label, on ? "Activé" : "Désactivé") != 0;
+
+    void Calibration(ref float y)
+    {
+        var s = m.settings;
+        var devices = PadReader.Devices();
+        int n = devices.Count;
+        var d = PadReader.Get(0, s.device);
+        int pick = m.focus.Cycle(y, "Manette", d == null ? "Aucune détectée" : d.displayName);
+        if (pick != 0 && n > 0) s.device = Widgets.Wrap(s.device + pick, n);
+        int l = m.focus.Cycle(y += 34, "Zone morte stick", s.deadLeft.ToString("0.00"));
+        s.deadLeft = Mathf.Clamp(s.deadLeft + l * 0.05f, 0, 0.6f);
+        int t = m.focus.Cycle(y += 34, "Seuil gâchette", s.deadTrigger.ToString("0.00"));
+        s.deadTrigger = Mathf.Clamp(s.deadTrigger + t * 0.05f, 0.05f, 0.9f);
+        if (Toggle(y += 34, "Inverser horizontal", s.invertX)) s.invertX = !s.invertX;
+        if (Toggle(y += 34, "Inverser vertical", s.invertY)) s.invertY = !s.invertY;
+
+        // Test en direct : les boutons enfoncés passent entre crochets.
+        string[] labels = { "A", "X", "B", "Y", "LB", "RB", "RT" };
+        string line = "";
+        for (int i = 0; i < labels.Length; i++)
+            line += PadReader.Button(d, (PadButton)i)?.isPressed == true ? $"[{labels[i]}]  " : $" {labels[i]}   ";
+        var stick = PadReader.Stick(d, s.deadLeft);
+        GUI.Label(new Rect(Screen.width / 2f - 240, y += 36, 500, 44), $"{line}\nStick : {stick.x:0.00} ; {stick.y:0.00}    Brut : {PadReader.Held()}");
+        if (m.focus.Button(y += 46, "Réinitialiser"))
+        {
+            s.device = 0; s.deadLeft = 0.2f; s.deadTrigger = 0.3f; s.invertX = s.invertY = false;
+        }
+        y -= 4;
     }
 }

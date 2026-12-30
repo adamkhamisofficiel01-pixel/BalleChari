@@ -38,9 +38,9 @@ public class HudView
                 (best == m.captainPlayers[best.team] ? m.catalog.captains[setup.captain[best.team]].name : "un joueur " + (best.team == 0 ? a : b))
                 + ", " + goals + " but(s)";
             GUI.Box(new Rect(cx - 230, h, 460, 60), winner + "\n" + mvp);
-            if (Widgets.Button(h + 70, m.king.Active ? "Continuer le Roi du quartier" : "Rejouer")) { if (m.king.Active) m.king.Start(); else m.StartMatch(); }
-            if (!m.king.Active && Widgets.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
-            if (Widgets.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
+            if (m.focus.Button(h + 70, m.king.Active ? "Continuer le Roi du quartier" : "Rejouer")) { if (m.king.Active) m.king.Start(); else m.StartMatch(); }
+            if (!m.king.Active && m.focus.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
+            if (m.focus.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
         }
         float charge = m.Charge;
         if (charge > 0 && !m.Paused)
@@ -54,9 +54,9 @@ public class HudView
         Widgets.Veil(new Rect(cx - 200, h - 8, 400, 224));
         string[] levels = { "Facile", "Normal", "Difficile" };
         for (int i = 0; i < 3; i++)
-            if (GUI.Button(new Rect(cx - 180 + i * 125, h, 110, 34), (m.config.difficulty == i ? "> " : "") + levels[i]))
+            if (m.focus.Button(new Rect(cx - 180 + i * 125, h, 110, 34), (m.config.difficulty == i ? "> " : "") + levels[i]))
                 m.config.difficulty = i;
         Widgets.QuickAudio(h + 46, m);
-        if (Widgets.Button(h + 176, "Quitter le match")) m.ReturnToMenu(GameFlowState.Home);
+        if (m.focus.Button(h + 176, "Quitter le match")) m.ReturnToMenu(GameFlowState.Home);
     }
 }

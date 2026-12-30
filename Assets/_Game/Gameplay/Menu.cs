@@ -13,6 +13,7 @@ public partial class MatchManager
     public readonly Footballer[] captainPlayers = new Footballer[2];
     readonly GameObject[] caps = new GameObject[2];
     UiRoot ui;
+    [System.NonSerialized] public MenuFocus focus;
     [System.NonSerialized] public Challenges challenges;
     [System.NonSerialized] public KingOfHood king;
     bool endSent;
@@ -31,6 +32,8 @@ public partial class MatchManager
     void InitSession()
     {
         settings = GameSettingsData.Load();
+        keyboard.settings = keyboard2.settings = settings;
+        focus = new MenuFocus(this);
         features.Add(new GoalSlowMotion(settings));
         var wall = new WallPass(this);
         challenges = new Challenges(this);

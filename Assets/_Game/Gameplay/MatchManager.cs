@@ -187,6 +187,7 @@ public partial class MatchManager : MonoBehaviour
         UpdatePreview();
         if (!paused) features.ForEach(x => x.Tick());
         WatchEnd();
+        focus.Poll();
         sound.paused = paused;
         bool start = PadReader.Pressed(0, PadButton.Start) || PadReader.Pressed(1, PadButton.Start);
         var k = UnityEngine.InputSystem.Keyboard.current;
@@ -222,6 +223,7 @@ public partial class MatchManager : MonoBehaviour
         {
             bool isHuman = p == controlled || p == controlled2;
             var cmd = p == controlled ? human : p == controlled2 ? human2 : TeamAI.Decide(p, this);
+            if (isHuman) cmd = Assist(p, cmd);
             Pose(p);
             if (p.lunging) { Lunge(p); continue; }
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
@@ -340,7 +342,9 @@ public partial class MatchManager : MonoBehaviour
     void Kick(Footballer p, bool shoot, float power = 0.6f)
     {
         Vector3 dir = p.facing;
-        if (!shoot)
+        bool human = p == controlled || p == controlled2;
+        if (shoot && human && settings.assistShot) { dir = AssistShot(p, dir); power = Mathf.Min(power, 0.9f); }
+        if (!shoot && !(human && !settings.assistPass))
         {
             // Passe vers le coéquipier le mieux placé dans la direction du regard.
             float best = float.MinValue; float forward = Dir(p.team);

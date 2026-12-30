@@ -14,18 +14,6 @@ public static class Widgets
         GUI.color = old;
     }
 
-    public static bool Button(float y, string text) => GUI.Button(new Rect(Screen.width / 2f - 140, y, 280, 38), text);
-
-    public static int Cycle(float y, string label, string value)
-    {
-        float x = Screen.width / 2f - 260;
-        GUI.Box(new Rect(x, y, 520, 30), "");
-        GUI.Label(new Rect(x + 10, y + 5, 150, 24), label);
-        GUI.Label(new Rect(x + 210, y + 5, 260, 24), value);
-        if (GUI.Button(new Rect(x + 165, y + 3, 36, 24), "<")) return -1;
-        return GUI.Button(new Rect(x + 475, y + 3, 36, 24), ">") ? 1 : 0;
-    }
-
     // Réglages rapides, réutilisés par le menu et la pause.
     public static void QuickAudio(float y, MatchManager m)
     {

@@ -16,10 +16,15 @@ public static class PadReader
         return list;
     }
 
-    public static InputDevice Get(int index)
+    // Le joueur 1 prend la manette choisie, le joueur 2 la suivante.
+    public static InputDevice Get(int index, int preferred = 0)
     {
         var list = Devices();
-        return index < list.Count ? list[index] : null;
+        if (list.Count == 0) return null;
+        var first = list[preferred < list.Count ? preferred : 0];
+        if (index == 0) return first;
+        list.Remove(first);
+        return index - 1 < list.Count ? list[index - 1] : null;
     }
 
     public static ButtonControl Button(InputDevice d, PadButton b)
@@ -37,11 +42,11 @@ public static class PadReader
 
     public static bool Pressed(int index, PadButton b) => Button(Get(index), b)?.wasPressedThisFrame ?? false;
 
-    public static Vector2 Stick(InputDevice d)
+    public static Vector2 Stick(InputDevice d, float dead = 0.2f)
     {
         Vector2 v = d is Gamepad g ? g.leftStick.ReadValue() : d is Joystick j ? j.stick.ReadValue() : Vector2.zero;
         float size = v.magnitude;
-        return size < 0.2f ? Vector2.zero : v / size * Mathf.Clamp01((size - 0.2f) / 0.75f);   // zone morte
+        return size < dead ? Vector2.zero : v / size * Mathf.Clamp01((size - dead) / (0.95f - dead));   // zone morte
     }
 
     // Pour le diagnostic : nom du bouton actuellement enfoncé.

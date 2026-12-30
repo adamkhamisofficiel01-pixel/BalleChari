@@ -12,7 +12,9 @@ public class UiRoot
     {
         bool released = Event.current.type == EventType.MouseUp;
         GUI.changed = false;
+        m.focus.Begin();
         if (m.InMenu) menu.Draw(); else hud.Draw();
+        m.focus.End();
         if (released && GUI.changed) m.Sound.Click();
     }
 }
