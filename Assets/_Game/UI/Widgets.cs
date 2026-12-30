@@ -5,6 +5,15 @@ public static class Widgets
     public static GUIStyle Title() => new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
     public static int Wrap(int v, int n) => (v % n + n) % n;
 
+    // Voile sombre pour la lisibilité sur les décors.
+    public static void Veil(Rect r)
+    {
+        var old = GUI.color;
+        GUI.color = new Color(0.02f, 0.03f, 0.06f, 0.72f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = old;
+    }
+
     public static bool Button(float y, string text) => GUI.Button(new Rect(Screen.width / 2f - 140, y, 280, 38), text);
 
     public static int Cycle(float y, string label, string value)

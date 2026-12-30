@@ -1,40 +1,56 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special; }
+public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special, block; public float power; }
 
-// Manette, IA avancée ou réseau pourront implémenter la même interface.
 public interface ICommandSource { PlayerCommand Read(); }
 
 public class KeyboardInput : ICommandSource
 {
+    const float Buffer = 0.18f, FullCharge = 0.8f;
     public bool shared;              // true : clavier partagé à deux
     readonly bool second;
     PlayerCommand latch;
+    float passStart = -1, shootStart = -1, passUntil, shootUntil, power;
 
     public KeyboardInput(bool second = false) => this.second = second;
-    // 1re manette pour le joueur 1, 2e pour le joueur 2.
-    Gamepad Pad() => Gamepad.all.Count > (second ? 1 : 0) ? Gamepad.all[second ? 1 : 0] : null;
+    int Index => second ? 1 : 0;
 
-    public void Clear() => latch = default;
+    public void Clear() { latch = default; passStart = shootStart = -1; passUntil = shootUntil = 0; }
+    public void Consume() => passUntil = shootUntil = 0;
+
+    // Jauge en cours de charge (0 à 1).
+    public float Charge
+    {
+        get
+        {
+            float start = Mathf.Max(passStart, shootStart);
+            return start < 0 ? 0 : Mathf.Clamp01((Time.unscaledTime - start) / FullCharge);
+        }
+    }
 
     public void Poll()
     {
-        var pad = Pad();
-        if (pad != null)
-        {
-            latch.pass |= pad.buttonSouth.wasPressedThisFrame;
-            latch.shoot |= pad.buttonWest.wasPressedThisFrame;
-            latch.tackle |= pad.buttonEast.wasPressedThisFrame;
-            latch.nutmeg |= pad.buttonNorth.wasPressedThisFrame;
-            latch.change |= pad.leftShoulder.wasPressedThisFrame;
-            latch.skill |= pad.rightShoulder.wasPressedThisFrame;
-            latch.special |= pad.rightTrigger.wasPressedThisFrame;
-        }
         var k = Keyboard.current;
+        var d = PadReader.Get(Index);
+        var passPad = PadReader.Button(d, PadButton.Pass);
+        var shootPad = PadReader.Button(d, PadButton.Shoot);
+        var passKey = k == null ? null : second ? k.kKey : k.eKey;
+        var shootKey = k == null ? null : second ? k.lKey : k.spaceKey;
+
+        Track(passKey?.wasPressedThisFrame == true || passPad?.wasPressedThisFrame == true,
+              passKey?.wasReleasedThisFrame == true || passPad?.wasReleasedThisFrame == true, ref passStart, ref passUntil);
+        Track(shootKey?.wasPressedThisFrame == true || shootPad?.wasPressedThisFrame == true,
+              shootKey?.wasReleasedThisFrame == true || shootPad?.wasReleasedThisFrame == true, ref shootStart, ref shootUntil);
+
+        // Sans le ballon, le bouton de passe sert à bloquer dès l'appui.
+        latch.block |= passKey?.wasPressedThisFrame == true || passPad?.wasPressedThisFrame == true;
+        latch.tackle |= PadReader.Pressed(Index, PadButton.Tackle);
+        latch.change |= PadReader.Pressed(Index, PadButton.Change);
+        latch.skill |= PadReader.Pressed(Index, PadButton.Skill);
+        latch.nutmeg |= PadReader.Pressed(Index, PadButton.Nutmeg);
+        latch.special |= PadReader.Pressed(Index, PadButton.Special);
         if (k == null) return;
-        latch.pass |= (second ? k.kKey : k.eKey).wasPressedThisFrame;
-        latch.shoot |= (second ? k.lKey : k.spaceKey).wasPressedThisFrame;
         latch.tackle |= (second ? k.jKey : k.fKey).wasPressedThisFrame;
         latch.change |= (second ? k.rightShiftKey : k.leftShiftKey).wasPressedThisFrame;
         latch.skill |= (second ? k.iKey : k.rKey).wasPressedThisFrame;
@@ -42,26 +58,36 @@ public class KeyboardInput : ICommandSource
         latch.special |= (second ? k.pKey : k.gKey).wasPressedThisFrame;
     }
 
+    void Track(bool pressed, bool released, ref float start, ref float until)
+    {
+        if (pressed) start = Time.unscaledTime;
+        if (!released || start < 0) return;
+        power = Mathf.Clamp01((Time.unscaledTime - start) / FullCharge);
+        until = Time.unscaledTime + Buffer;   // mémorisé si le ballon arrive juste après
+        start = -1;
+    }
+
     public PlayerCommand Read()
     {
         var c = latch;
-        Clear();
-        var k = Keyboard.current;
-        if (k == null) return c;
+        latch = default;
+        c.pass = Time.unscaledTime < passUntil;
+        c.shoot = Time.unscaledTime < shootUntil;
+        c.power = power;
         float x = 0, z = 0;
-        if (!second)
+        var k = Keyboard.current;
+        if (k != null && !second)
         {
             x = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
             z = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
         }
-        if (second || !shared)
+        if (k != null && (second || !shared))
         {
             x += (k.rightArrowKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed ? 1 : 0);
             z += (k.upArrowKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed ? 1 : 0);
         }
-        var pad = Pad();
-        if (pad != null) { var stick = pad.leftStick.ReadValue(); x += stick.x; z += stick.y; }
-        c.move = Vector3.ClampMagnitude(new Vector3(x, 0, z), 1f);
+        var stick = PadReader.Stick(PadReader.Get(Index));
+        c.move = Vector3.ClampMagnitude(new Vector3(x + stick.x, 0, z + stick.y), 1f);
         return c;
     }
 }

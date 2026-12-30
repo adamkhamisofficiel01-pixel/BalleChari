@@ -32,6 +32,10 @@ public static class TeamAI
             c.tackle = true;
         }
 
+        // Contre et tête de l'IA.
+        if (owner != null && owner.team != p.team && Vector3.Distance(p.transform.position, owner.transform.position) < 3.5f && Random.value < 0.02f) c.block = true;
+        if (owner == null && m.Ball.position.y > 0.6f && Vector3.Distance(Flat(p.transform.position), ball) < 2f) c.nutmeg = true;
+
         Vector3 target;
         if (p.keeper)
             target = new Vector3(p.home.x, 0, Mathf.Clamp(ball.z, -cfg.goalWidth / 2, cfg.goalWidth / 2));

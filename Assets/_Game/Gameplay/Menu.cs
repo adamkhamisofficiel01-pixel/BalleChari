@@ -15,7 +15,6 @@ public partial class MatchManager
     UiRoot ui;
     [System.NonSerialized] public Challenges challenges;
     [System.NonSerialized] public KingOfHood king;
-   
     bool endSent;
 
     public string[] Arenas => arenas;
@@ -27,6 +26,7 @@ public partial class MatchManager
     public string Message => message;
     public float TimeLeft => timeLeft;
     public int Half => half;
+    public float Charge => keyboard.Charge;
 
     void InitSession()
     {
@@ -39,7 +39,8 @@ public partial class MatchManager
         features.Add(wall);
         features.Add(challenges);
         features.Add(king);
-        Ball.gameObject.AddComponent<BallContact>().wall = () => features.ForEach(f => f.WallBounce());
+        if (!Ball.TryGetComponent(out BallContact contact)) contact = Ball.gameObject.AddComponent<BallContact>();
+        contact.wall = () => features.ForEach(f => f.WallBounce());
         ApplySettings();
         ui = new UiRoot(this);
     }
@@ -50,13 +51,15 @@ public partial class MatchManager
         sound.effects = settings.effects;
         sound.voice = settings.voice;
         cameraView = settings.camera;
-        settings.Save();
     }
+
+    void OnApplicationQuit() => settings?.Save();
 
     public void ShowArena() => LoadArena(setup.arena);
 
     public void StartMatch()
     {
+        settings.Save();
         LoadArena(setup.arena);
         NewMatch();
         sound.Match(setup.arena);
@@ -66,6 +69,7 @@ public partial class MatchManager
     public void ReturnToMenu(GameFlowState screen)
     {
         paused = false; Time.timeScale = 1f;
+        settings.Save();
         features.ForEach(f => f.ResetState());
         state = State.Menu;
         router.Reset();
@@ -97,6 +101,21 @@ public partial class MatchManager
             cap.transform.SetParent(captain.transform, true);
             cap.transform.localPosition = Vector3.up * 0.35f;
             caps[t] = cap;
+        }
+        // Joga Bonito : les premiers joueurs de champ de chaque équipe, bandeau blanc.
+        for (int t = 0; t < 2; t++)
+        {
+            int count = 0;
+            foreach (var p in players)
+            {
+                if (p.team != t || p.keeper) continue;
+                p.joga = count++ < config.jogaPerTeam;
+                if (!p.joga || p.transform.Find("Bandeau") != null) continue;
+                var band = Factory.Shape(PrimitiveType.Cylinder, "Bandeau", p.transform.position, new Vector3(1.03f, 0.05f, 1.03f), Color.white);
+                Destroy(band.GetComponent<Collider>());
+                band.transform.SetParent(p.transform, true);
+                band.transform.localPosition = Vector3.up * 0.7f;
+            }
         }
         Ball.GetComponent<Renderer>().material.mainTexture = Resources.Load<Texture2D>("Balls/" + setup.ball);
     }

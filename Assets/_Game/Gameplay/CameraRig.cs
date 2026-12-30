@@ -25,8 +25,7 @@ public class CameraRig : MonoBehaviour
             return;
         }
         var k = Keyboard.current;
-        var pad = Gamepad.current;
-        if ((k != null && k.cKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame))
+        if ((k != null && k.cKey.wasPressedThisFrame) || PadReader.Pressed(0, PadButton.View))
             match.cameraView++;
         var mouse = Mouse.current;
         if (mouse != null) zoom = Mathf.Clamp(zoom - mouse.scroll.ReadValue().y * 3f, -18, 18);

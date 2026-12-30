@@ -42,7 +42,16 @@ public class HudView
             if (!m.king.Active && Widgets.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
             if (Widgets.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
         }
+        float charge = m.Charge;
+        if (charge > 0 && !m.Paused)
+        {
+            Widgets.Veil(new Rect(cx - 104, Screen.height - 34, 208, 18));
+            GUI.color = charge > 0.9f ? Color.red : Color.yellow;
+            GUI.DrawTexture(new Rect(cx - 100, Screen.height - 30, 200 * charge, 10), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
         if (!m.Paused) return;
+        Widgets.Veil(new Rect(cx - 200, h - 8, 400, 224));
         string[] levels = { "Facile", "Normal", "Difficile" };
         for (int i = 0; i < 3; i++)
             if (GUI.Button(new Rect(cx - 180 + i * 125, h, 110, 34), (m.config.difficulty == i ? "> " : "") + levels[i]))

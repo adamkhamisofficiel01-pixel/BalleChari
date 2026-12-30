@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class MenuView
 {
@@ -12,7 +11,7 @@ public class MenuView
     public void Draw()
     {
         var setup = m.setup; var screen = m.router.Current; float y = 70; int d;
-        GUI.Box(new Rect(Screen.width / 2f - 280, 5, 560, Screen.height - 10), "");
+        Widgets.Veil(new Rect(Screen.width / 2f - 280, 5, 560, Screen.height - 10));
         GUI.Label(new Rect(0, 12, Screen.width, 40), "BALLE CHARI", Widgets.Title());
         switch (screen)
         {
@@ -102,7 +101,8 @@ public class MenuView
         if (q != 0) QualitySettings.SetQualityLevel(Widgets.Wrap(QualitySettings.GetQualityLevel() + q, QualitySettings.names.Length), true);
         if (d != 0 || f != 0 || a != 0 || r != 0) m.ApplySettings();
         float x = Screen.width / 2f - 260;
-        GUI.Label(new Rect(x, y += 36, 540, 44), $"Manettes détectées : {Gamepad.all.Count}\nA passe, X tir, B tacle, Y petit pont, LB joueur, RB feinte, RT spécial");
+        var names = PadReader.Devices().ConvertAll(p => p.displayName);
+        GUI.Label(new Rect(x, y += 34, 540, 44), $"Manettes détectées : {names.Count}  {string.Join(", ", names)}\nBouton enfoncé : {PadReader.Held()}");
         y += 8;
     }
 }

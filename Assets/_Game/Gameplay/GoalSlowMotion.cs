@@ -8,7 +8,7 @@ public class GoalSlowMotion : MatchFeature
 
     public override void Goal(int team)
     {
-        if (!settings.slowMotion) return;
+        if (settings == null || !settings.slowMotion) return;
         Time.timeScale = 0.3f;
         until = Time.unscaledTime + 1.5f;
     }

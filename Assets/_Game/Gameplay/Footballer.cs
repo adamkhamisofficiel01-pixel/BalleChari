@@ -9,7 +9,8 @@ public class Footballer : MonoBehaviour
     public Rigidbody body;
 
     public float lungeUntil, stunUntil;
-    public bool lunging;
+    public bool lunging, joga;
+    public float blockUntil, jumpUntil, downUntil, defendReady, tackleReady;
     public float speedMul = 1f, shotMul = 1f;
     public float dodgeUntil, skillReady;
 
@@ -24,7 +25,11 @@ public class Footballer : MonoBehaviour
 
     public void Move(Vector3 dir, float speed)
     {
-        body.linearVelocity = dir * speed;
+        // Accélération, freinage et pivots vifs ; les gestes rapides restent instantanés.
+        Vector3 wanted = dir * speed, now = body.linearVelocity;
+        now.y = 0;
+        float rate = wanted.sqrMagnitude < 0.01f || Vector3.Dot(now, wanted) < 0 ? 75f : 45f;
+        body.linearVelocity = speed >= 9.5f ? wanted : Vector3.MoveTowards(now, wanted, rate * Time.fixedDeltaTime);
         if (dir.sqrMagnitude > 0.01f) facing = dir.normalized;
     }
 }

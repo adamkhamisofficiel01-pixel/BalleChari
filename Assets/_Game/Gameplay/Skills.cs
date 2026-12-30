@@ -50,7 +50,7 @@ public partial class MatchManager
     void Dodge(Footballer p)
     {
         p.dodgeUntil = Time.time + config.dribbleTime;
-        p.skillReady = Time.time + config.skillCooldown;
+        p.skillReady = Time.time + config.skillCooldown * (p.joga ? config.jogaCooldown : 1f);
     }
 
     Vector3 Inside(Vector3 v) => new Vector3(

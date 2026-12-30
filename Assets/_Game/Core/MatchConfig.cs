@@ -8,11 +8,14 @@ public class MatchConfig
     public float passSpeed = 14f, shootSpeed = 22f;
     public float halfDuration = 180f;          // secondes
     public float tackleSpeed = 11f, tackleTime = 0.25f, tackleStun = 0.8f, tackleReach = 1.4f;
-    public float diveSpeed = 6f, keeperReaction = 0.25f;
+    public float diveSpeed = 5f, keeperReaction = 0.33f;
     public int difficulty = 1;                 // 0 facile, 1 normal, 2 difficile (équipe rouge)
     public float[] aiSpeeds = { 4.2f, 5f, 5.8f };
     public float[] aiTackle = { 0.012f, 0.03f, 0.05f };
     public float dribbleSpeed = 10f, dribbleTime = 0.35f, skillCooldown = 1.2f, specialSpeed = 32f;
     public float wetAfter = 120f;              // Tappi : maillots mouillés (secondes de jeu)
+    public int jogaPerTeam = 2;                // même nombre pour les deux équipes
+    public float jogaSpeed = 1.2f, jogaCooldown = 0.6f, jogaProtect = 0.75f, jogaControl = 1.2f;
+    public float blockTime = 0.6f, jumpTime = 0.55f, defendCooldown = 1f, tackleCooldown = 1.2f;
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }
