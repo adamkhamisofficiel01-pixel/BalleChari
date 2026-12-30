@@ -10,8 +10,10 @@ public class MenuFocus
     float readyAt;
     public MenuFocus(MatchManager match) => m = match;
 
+    public bool Locked;   // pendant une réaffectation
     public void Poll()
     {
+        if (Locked) { readyAt = Time.unscaledTime + 0.4f; held = true; return; }
         object now = (m.InMenu, m.router.Current, m.Paused, m.Ended);
         if (!now.Equals(screen)) { screen = now; focus = 0; submit = false; move = side = 0; readyAt = Time.unscaledTime + 0.6f; }
         if (!(m.InMenu || m.Paused || m.Ended)) return;
@@ -26,11 +28,11 @@ public class MenuFocus
         }
         held = pushed;
         if (Time.unscaledTime < readyAt) return;
-        if (PadReader.Button(d, PadButton.Pass)?.wasPressedThisFrame == true) submit = true;
-        if (m.InMenu && PadReader.Button(d, PadButton.Tackle)?.wasPressedThisFrame == true) m.router.Back();
+        if (PadReader.Control(d, "buttonSouth")?.wasPressedThisFrame == true) submit = true;
+        if (m.InMenu && PadReader.Control(d, "buttonEast")?.wasPressedThisFrame == true) m.router.Back();
     }
 
-    public void Begin() => count = 0;
+    public void Begin() { count = 0; Locked = false; }
 
     public void End()
     {

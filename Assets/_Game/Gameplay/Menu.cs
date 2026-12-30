@@ -28,6 +28,11 @@ public partial class MatchManager
     public float TimeLeft => timeLeft;
     public int Half => half;
     public float Charge => keyboard.Charge;
+    public float Stamina(int team)
+    {
+        var p = team == 0 ? controlled : controlled2;
+        return p == null ? -1f : p.stamina;
+    }
 
     void InitSession()
     {

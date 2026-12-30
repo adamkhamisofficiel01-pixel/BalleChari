@@ -48,7 +48,7 @@ public partial class MatchManager : MonoBehaviour
             for (int i = 0; i < config.fieldPlayers; i++)
             {
                 float z = Mathf.Lerp(-config.width * 0.38f, config.width * 0.38f, i / Mathf.Max(1f, config.fieldPlayers - 1f));
-                Spawn(t, false, new Vector3(s * (i % 2 == 0 ? 5 : 10), 0, z));
+                Spawn(t, false, new Vector3(s * (i % 2 == 0 ? 6 : 12), 0, z));
             }
         }
         var b = Factory.Shape(PrimitiveType.Sphere, "Ballon", Vector3.up * 0.3f, Vector3.one * 0.6f, Color.white);
@@ -136,7 +136,7 @@ public partial class MatchManager : MonoBehaviour
         p.body.linearVelocity = Vector3.zero;
         p.transform.localScale = Vector3.one;
         p.lunging = false; p.stunUntil = 0;
-        p.blockUntil = p.jumpUntil = p.downUntil = p.acroUntil = 0; p.transform.rotation = Quaternion.identity; p.dodgeUntil = 0;
+        p.blockUntil = p.jumpUntil = p.downUntil = p.acroUntil = 0; p.stamina = 1f; p.transform.rotation = Quaternion.identity; p.dodgeUntil = 0;
         specialUntil = 0;
         p.facing = Vector3.right * Dir(p.team);
     }
@@ -228,7 +228,7 @@ public partial class MatchManager : MonoBehaviour
         {
             bool isHuman = p == controlled || p == controlled2;
             var cmd = p == controlled ? human : p == controlled2 ? human2 : TeamAI.Decide(p, this);
-            if (isHuman) cmd = Assist(p, cmd);
+            if (isHuman) cmd = Press(p, Assist(p, cmd));
             Pose(p);
             if (p.lunging) { Lunge(p); continue; }
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
@@ -243,13 +243,15 @@ public partial class MatchManager : MonoBehaviour
                 p.Move(p.facing, config.dribbleSpeed * (p.joga ? config.jogaSpeed : 1f));
                 continue;
             }
-            p.Move(cmd.move, p.speedMul * (p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1]));
+            p.Move(cmd.move, RunSpeed(p, cmd, p.speedMul * (p.keeper ? config.keeperSpeed : isHuman ? config.playerSpeed : config.aiSpeeds[p.team == 1 ? config.difficulty : 1])));
             if (Owner == p && (cmd.shoot || cmd.pass))
             {
                 Kick(p, cmd.shoot, isHuman ? cmd.power : 0.6f);
                 if (p == controlled) keyboard.Consume(); else if (p == controlled2) keyboard2.Consume();
             }
-            else if (cmd.tackle && Owner != p && !p.keeper && Time.time >= p.tackleReady)
+            else if (cmd.cross && Owner == p) Cross(p);
+            else if (cmd.tackle && Owner != null && Owner.team != p.team && !p.keeper && !cmd.slide) StandTackle(p);
+            else if (cmd.slide && Owner != p && !p.keeper && Time.time >= p.tackleReady)
             {
                 p.tackleReady = Time.time + config.tackleCooldown;
                 p.lunging = true;
@@ -374,7 +376,7 @@ public partial class MatchManager : MonoBehaviour
         Release(p);
         Ball.position = p.transform.position + dir * 1.2f + Vector3.down * 0.7f;
         if (shoot && power > 0.9f) dir = Quaternion.Euler(0, Random.Range(-12f, 12f), 0) * dir;   // surcharge : dévissage
-        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : Mathf.Lerp(9f, 20f, power);
+        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : Mathf.Lerp(10f, 23f, power);
         Ball.linearVelocity = dir * speed + Vector3.up * (shoot ? power * power * 4f : 0f);
         StyleKick(p, dir, shoot, power);
     }

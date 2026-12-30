@@ -42,6 +42,15 @@ public class HudView
             if (!m.king.Active && m.focus.Button(h + 114, "Changer les réglages")) m.ReturnToMenu(GameFlowState.Format);
             if (m.focus.Button(h + 158, "Menu principal")) m.ReturnToMenu(GameFlowState.Home);
         }
+        for (int t = 0; t < 2; t++)   // énergie du joueur contrôlé
+        {
+            float stamina = m.Stamina(t);
+            if (stamina < 0) continue;
+            float x = t == 0 ? 20 : Screen.width - 220;
+            GUI.color = stamina < 0.25f ? Color.red : Color.green;
+            GUI.DrawTexture(new Rect(x, 108, 200 * stamina, 6), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
         if (m.ShowPopup && !m.Paused) GUI.Label(new Rect(0, Screen.height * 0.28f, Screen.width, 40), m.Popup, title);
         float charge = m.Charge;
         if (charge > 0 && !m.Paused)
@@ -58,6 +67,8 @@ public class HudView
             if (m.focus.Button(new Rect(cx - 180 + i * 125, h, 110, 34), (m.config.difficulty == i ? "> " : "") + levels[i]))
                 m.config.difficulty = i;
         Widgets.QuickAudio(h + 46, m);
+        if (m.focus.Button(h + 218, "Défense : " + (m.settings.defenseMode == 0 ? "Classique" : "Tactique")))
+        { m.settings.defenseMode = 1 - m.settings.defenseMode; m.ApplySettings(); }
         if (m.focus.Button(h + 176, "Quitter le match")) m.ReturnToMenu(GameFlowState.Home);
     }
 }

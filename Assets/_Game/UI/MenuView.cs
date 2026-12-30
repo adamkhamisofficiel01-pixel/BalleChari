@@ -6,7 +6,9 @@ public class MenuView
     readonly Texture2D[] backgrounds = Resources.LoadAll<Texture2D>("Backgrounds");
     int background;
     bool wasElsewhere = true;
-    public MenuView(MatchManager match) => m = match;
+    readonly PadView pad;
+    bool buttonsPage;
+    public MenuView(MatchManager match) { m = match; pad = new PadView(match); }
     int challenge;
 
     void Next(GameFlowState s) => m.router.Go(s);
@@ -99,6 +101,7 @@ public class MenuView
                 if (Toggle(y += 36, "Tirs assistés", s.assistShot)) { s.assistShot = !s.assistShot; m.ApplySettings(); }
                 if (Toggle(y += 36, "Défense assistée", s.assistDefense)) { s.assistDefense = !s.assistDefense; m.ApplySettings(); }
                 if (Toggle(y += 36, "Récupération assistée", s.assistRecover)) { s.assistRecover = !s.assistRecover; m.ApplySettings(); }
+                if (m.focus.Cycle(y += 36, "Mode défensif", s.defenseMode == 0 ? "Classique" : "Tactique") != 0) { s.defenseMode = 1 - s.defenseMode; m.ApplySettings(); }
                 break;
         }
         if (m.focus.Button(y + 46, "Retour")) m.router.Back();
@@ -130,28 +133,33 @@ public class MenuView
     void Calibration(ref float y)
     {
         var s = m.settings;
-        var devices = PadReader.Devices();
-        int n = devices.Count;
-        var d = PadReader.Get(0, s.device);
-        int pick = m.focus.Cycle(y, "Manette", d == null ? "Aucune détectée" : d.displayName);
-        if (pick != 0 && n > 0) s.device = Widgets.Wrap(s.device + pick, n);
-        int l = m.focus.Cycle(y += 34, "Zone morte stick", s.deadLeft.ToString("0.00"));
-        s.deadLeft = Mathf.Clamp(s.deadLeft + l * 0.05f, 0, 0.6f);
-        int t = m.focus.Cycle(y += 34, "Seuil gâchette", s.deadTrigger.ToString("0.00"));
-        s.deadTrigger = Mathf.Clamp(s.deadTrigger + t * 0.05f, 0.05f, 0.9f);
-        if (Toggle(y += 34, "Inverser horizontal", s.invertX)) s.invertX = !s.invertX;
-        if (Toggle(y += 34, "Inverser vertical", s.invertY)) s.invertY = !s.invertY;
-
-        // Test en direct : les boutons enfoncés passent entre crochets.
-        string[] labels = { "A", "X", "B", "Y", "LB", "RB", "RT" };
-        string line = "";
-        for (int i = 0; i < labels.Length; i++)
-            line += PadReader.Button(d, (PadButton)i)?.isPressed == true ? $"[{labels[i]}]  " : $" {labels[i]}   ";
-        var stick = PadReader.Stick(d, s.deadLeft);
-        GUI.Label(new Rect(Screen.width / 2f - 240, y += 36, 500, 44), $"{line}\nStick : {stick.x:0.00} ; {stick.y:0.00}    Brut : {PadReader.Held()}");
-        if (m.focus.Button(y += 46, "Réinitialiser"))
+        if (!pad.Capturing && m.focus.Button(y, buttonsPage ? "Voir les réglages du stick" : "Voir les boutons")) buttonsPage = !buttonsPage;
+        y += 42;
+        if (buttonsPage)
+        {
+            pad.Draw(y);
+            y += 206;
+        }
+        else
+        {
+            var devices = PadReader.Devices();
+            var d = PadReader.Get(0, s.device);
+            int pick = m.focus.Cycle(y, "Manette", d == null ? "Aucune détectée" : d.displayName);
+            if (pick != 0 && devices.Count > 0) s.device = Widgets.Wrap(s.device + pick, devices.Count);
+            int l = m.focus.Cycle(y += 34, "Zone morte stick", s.deadLeft.ToString("0.00"));
+            s.deadLeft = Mathf.Clamp(s.deadLeft + l * 0.05f, 0, 0.6f);
+            int t = m.focus.Cycle(y += 34, "Seuil gâchette", s.deadTrigger.ToString("0.00"));
+            s.deadTrigger = Mathf.Clamp(s.deadTrigger + t * 0.05f, 0.05f, 0.9f);
+            if (Toggle(y += 34, "Inverser horizontal", s.invertX)) s.invertX = !s.invertX;
+            if (Toggle(y += 34, "Inverser vertical", s.invertY)) s.invertY = !s.invertY;
+            var stick = PadReader.Stick(d, s.deadLeft);
+            GUI.Label(new Rect(Screen.width / 2f - 240, y += 34, 500, 24), $"Stick : {stick.x:0.00} ; {stick.y:0.00}");
+        }
+        m.focus.Locked = pad.Capturing;
+        if (m.focus.Button(y += 24, "Réinitialiser"))
         {
             s.device = 0; s.deadLeft = 0.2f; s.deadTrigger = 0.3f; s.invertX = s.invertY = false;
+            s.bindings = PadReader.Defaults(); m.ApplySettings();
         }
         y -= 4;
     }

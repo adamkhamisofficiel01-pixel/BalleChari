@@ -18,8 +18,8 @@ public static class TeamAI
             c.move = (goal - Flat(p.transform.position)).normalized;
             if (m.HeldTime < 0.4f) return c;
             if (m.style[p.team].Full && toGoal < 16f) c.special = true;
-            if (pressed && Random.value < 0.03f) { if (Random.value < 0.5f) c.skill = true; else c.nutmeg = true; }
-            if (!p.keeper && toGoal < 12f) { p.facing = (goal + Vector3.forward * Random.Range(-2.5f, 2.5f) - Flat(p.transform.position)).normalized; c.move = Vector3.zero; c.shoot = true; }
+            if (pressed && Random.value < 0.03f) { if (Random.value < 0.5f) c.skill = true; else c.jump = true; }
+            if (!p.keeper && toGoal < cfg.length * 0.32f) { p.facing = (goal + Vector3.forward * Random.Range(-2.5f, 2.5f) - Flat(p.transform.position)).normalized; c.move = Vector3.zero; c.shoot = true; }
             else if ((p.keeper && m.HeldTime > 0.8f) || (!p.keeper && (pressed || m.HeldTime > 2.5f))) c.pass = true;
             return c;
         }
@@ -29,14 +29,14 @@ public static class TeamAI
             Vector3.Distance(p.transform.position, owner.transform.position) < 2f && Random.value < cfg.aiTackle[p.team == 1 ? cfg.difficulty : 1])
         {
             p.facing = (Flat(owner.transform.position) - Flat(p.transform.position)).normalized;
-            c.tackle = true;
+            if (Vector3.Distance(p.transform.position, owner.transform.position) < 1.4f) if (Vector3.Distance(p.transform.position, owner.transform.position) < 1.4f) c.tackle = true; else c.slide = Random.value < 0.4f; else c.slide = Random.value < 0.4f;
         }
 
         // Contre et tête de l'IA.
         if (owner != null && owner.team != p.team && Vector3.Distance(p.transform.position, owner.transform.position) < 3.5f && Random.value < 0.02f) c.block = true;
         if (owner == null && m.Ball.position.y > 0.6f && Vector3.Distance(Flat(p.transform.position), ball) < 2f)
         {
-            if (Vector3.Distance(ball, goal) < 12f) c.shoot = true; else c.nutmeg = true;
+            if (Vector3.Distance(ball, goal) < 12f) c.shoot = true; else c.jump = true;
         }
 
         Vector3 target;
@@ -69,6 +69,7 @@ public static class TeamAI
 
         Vector3 d = target - Flat(p.transform.position);
         c.move = Vector3.ClampMagnitude(d, 1f);
+        c.sprint = d.magnitude > 6f && p.stamina > 0.4f;
         return c;
     }
 

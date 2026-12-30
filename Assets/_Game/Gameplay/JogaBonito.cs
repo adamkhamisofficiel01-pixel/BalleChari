@@ -21,7 +21,6 @@ public partial class MatchManager
     {
         curve = 0; header = null;
         if (shoot) return;
-        if (power > 0.75f) { Ball.linearVelocity = Ball.linearVelocity * 0.75f + Vector3.up * 6.5f; return; }   // centre
         float dot = Vector3.Dot(p.facing, dir);
         if (dot > 0.35f) return;
         if (dot < -0.35f) Show(p, "TALONNADE !", 10);

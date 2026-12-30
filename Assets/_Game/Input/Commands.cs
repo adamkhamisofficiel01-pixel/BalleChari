@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special, block; public float power; }
+public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special, block, cross, slide, sprint, press, jump; public float power; }
 
 public interface ICommandSource { PlayerCommand Read(); }
 
@@ -36,8 +36,8 @@ public class KeyboardInput : ICommandSource
     {
         var k = Keyboard.current;
         var d = Pad;
-        var passPad = PadReader.Button(d, PadButton.Pass);
-        var shootPad = PadReader.Button(d, PadButton.Shoot);
+        var passPad = PadReader.Button(d, PadButton.Pass, settings);
+        var shootPad = PadReader.Button(d, PadButton.Shoot, settings);
         var passKey = k == null ? null : second ? k.kKey : k.eKey;
         var shootKey = k == null ? null : second ? k.lKey : k.spaceKey;
 
@@ -46,17 +46,23 @@ public class KeyboardInput : ICommandSource
         Track(shootKey?.wasPressedThisFrame == true || shootPad?.wasPressedThisFrame == true,
               shootKey?.wasReleasedThisFrame == true || shootPad?.wasReleasedThisFrame == true, ref shootStart, ref shootUntil);
 
-        // Sans le ballon, le bouton de passe sert à bloquer dès l'appui.
+        bool Pad1(PadButton b) => PadReader.Button(d, b, settings)?.wasPressedThisFrame == true;
         latch.block |= passKey?.wasPressedThisFrame == true || passPad?.wasPressedThisFrame == true;
-        latch.tackle |= PadReader.Button(d, PadButton.Tackle)?.wasPressedThisFrame == true;
-        latch.change |= PadReader.Button(d, PadButton.Change)?.wasPressedThisFrame == true;
-        latch.skill |= PadReader.Button(d, PadButton.Skill)?.wasPressedThisFrame == true;
-        latch.nutmeg |= PadReader.Button(d, PadButton.Nutmeg)?.wasPressedThisFrame == true;
-        bool down = PadReader.Button(d, PadButton.Special)?.ReadValue() > (settings?.deadTrigger ?? 0.3f);
+        latch.cross |= Pad1(PadButton.Cross);
+        latch.tackle |= Pad1(PadButton.Tackle);
+        latch.slide |= Pad1(PadButton.Slide);
+        latch.jump |= Pad1(PadButton.Jump);
+        latch.nutmeg |= Pad1(PadButton.Nutmeg);
+        latch.skill |= Pad1(PadButton.Skill);
+        latch.change |= Pad1(PadButton.Change);
+        bool down = PadReader.Button(d, PadButton.Special, settings)?.ReadValue() > (settings?.deadTrigger ?? 0.3f);
         latch.special |= down && !triggerHeld;
         triggerHeld = down;
         if (k == null) return;
+        latch.cross |= (second ? k.nKey : k.xKey).wasPressedThisFrame;
         latch.tackle |= (second ? k.jKey : k.fKey).wasPressedThisFrame;
+        latch.slide |= (second ? k.hKey : k.vKey).wasPressedThisFrame;
+        latch.jump |= (second ? k.oKey : k.tKey).wasPressedThisFrame;
         latch.change |= (second ? k.rightShiftKey : k.leftShiftKey).wasPressedThisFrame;
         latch.skill |= (second ? k.iKey : k.rKey).wasPressedThisFrame;
         latch.nutmeg |= (second ? k.oKey : k.tKey).wasPressedThisFrame;
@@ -91,6 +97,9 @@ public class KeyboardInput : ICommandSource
             x += (k.rightArrowKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed ? 1 : 0);
             z += (k.upArrowKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed ? 1 : 0);
         }
+        var sprint = PadReader.Button(Pad, PadButton.Sprint, settings);
+        c.sprint = sprint?.ReadValue() > (settings?.deadTrigger ?? 0.3f) || k != null && (second ? k.rightCtrlKey : k.leftCtrlKey).isPressed;
+        c.press = PadReader.Button(Pad, PadButton.Pass, settings)?.isPressed == true || k != null && (second ? k.kKey : k.eKey).isPressed;
         var stick = PadReader.Stick(Pad, settings?.deadLeft ?? 0.2f);
         if (settings != null) { if (settings.invertX) stick.x = -stick.x; if (settings.invertY) stick.y = -stick.y; }
         c.move = Vector3.ClampMagnitude(new Vector3(x + stick.x, 0, z + stick.y), 1f);

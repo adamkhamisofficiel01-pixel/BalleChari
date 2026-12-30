@@ -8,7 +8,7 @@ public class CameraRig : MonoBehaviour
     // nom, distance, hauteur, suivi du ballon
     readonly (string name, float dist, float height, float follow)[] views =
     {
-        ("Street PSP", 22, 11, 0.85f), ("Large 2J", 34, 18, 0.35f), ("Haute", 26, 30, 0.4f),
+        ("Street PSP", 26, 13, 0.85f), ("Large 2J", 42, 22, 0.35f), ("Haute", 32, 37, 0.4f),
     };
     float zoom;
     Vector3 target, speed;
@@ -19,7 +19,7 @@ public class CameraRig : MonoBehaviour
         if (match.InMenu)   // lent survol du stade choisi
         {
             var orbit = Quaternion.Euler(0, Mathf.Sin(Time.unscaledTime * 0.15f) * 35, 0);
-            transform.position = orbit * new Vector3(0, 17, -38);
+            transform.position = orbit * new Vector3(0, 20, -46);
             transform.LookAt(new Vector3(0, 3, 2));
             cam.fieldOfView = 55;
             return;

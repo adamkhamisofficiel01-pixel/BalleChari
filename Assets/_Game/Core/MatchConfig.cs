@@ -2,7 +2,7 @@
 [System.Serializable]
 public class MatchConfig
 {
-    public float length = 36f, width = 23f, goalWidth = 6f;
+    public float length = 44f, width = 28f, goalWidth = 6f;
     public int fieldPlayers = 5;               // + 1 gardien
     public float playerSpeed = 6f, aiSpeed = 5f, keeperSpeed = 4.5f;
     public float passSpeed = 14f, shootSpeed = 22f;
@@ -17,5 +17,7 @@ public class MatchConfig
     public int jogaPerTeam = 2;                // même nombre pour les deux équipes
     public float jogaSpeed = 1.2f, jogaCooldown = 0.6f, jogaProtect = 0.75f, jogaControl = 1.2f;
     public float blockTime = 0.6f, jumpTime = 0.55f, defendCooldown = 1f, tackleCooldown = 1.2f;
+    public float runFactor = 0.85f, sprintFactor = 1.3f, sprintDuration = 4f, recoverDuration = 7f;
+    public float standReach = 1.5f;
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }
