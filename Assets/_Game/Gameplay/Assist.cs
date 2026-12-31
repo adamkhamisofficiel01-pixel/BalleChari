@@ -9,7 +9,7 @@ public partial class MatchManager
         Vector3 me = p.transform.position, ball = Ball.position; me.y = ball.y = 0;
         bool theirs = Owner != null && Owner.team != p.team;
 
-        if (settings.defenseMode == 1) return c;   // Tactique : contrôle manuel complet
+        if (Mode(p) == 1) return c;   // Tactique : contrôle manuel complet
         // Défense : sans ordre du joueur, se placer entre le porteur et son but.
         if (settings.assistDefense && theirs && c.move.sqrMagnitude < 0.04f)
         {

@@ -1,1 +1,1 @@
-public enum GameFlowState { Home, Play, Format, Stadium, BallChoice, Jerseys, Hub, Settings, MainSettings, Calibration, Assists }
+public enum GameFlowState { Home, Match, Friendly, Simple, Quarter, League, Format, Stadium, BallChoice, Jerseys, Settings, MainSettings, Calibration, Assists }

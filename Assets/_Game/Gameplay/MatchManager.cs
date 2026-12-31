@@ -241,6 +241,7 @@ public partial class MatchManager : MonoBehaviour
             if (Winding(p, cmd)) continue;
             if (TryAerial(p, AutoAerial(p, cmd))) continue;
             if (Defend(p, cmd, isHuman ? config.playerSpeed : config.aiSpeed)) continue;
+            if (Trick(p, cmd)) continue;
             if (TrySkill(p, cmd)) continue;
             if (Time.time < p.dodgeUntil)
             {
@@ -273,8 +274,9 @@ public partial class MatchManager : MonoBehaviour
         {
             Vector3 pos = Owner.transform.position + Owner.facing * 0.9f + Vector3.down * 0.7f;
             pos.z = Mathf.Clamp(pos.z, -config.width / 2 + 0.3f, config.width / 2 - 0.3f);
-            Ball.position = pos;
+            Ball.position = pos + JuggleOffset(Owner);
         }
+        KeeperRules();
         Ball.GetComponent<Renderer>().material.color = Time.time < specialUntil ? new Color(1f, 0.5f, 0f) : Color.white;
         Contain();
         CheckGoal();
@@ -304,13 +306,13 @@ public partial class MatchManager : MonoBehaviour
     {
         p.Move(p.facing, config.tackleSpeed);
         Vector3 d = p.transform.position - Ball.position; d.y = 0;
-        if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach * (Owner.joga ? config.jogaProtect : 1f) && Time.time < Owner.dodgeUntil)
+        if (Owner != null && Owner.team != p.team && !HandsOn && d.magnitude < config.tackleReach * (Owner.joga ? config.jogaProtect : 1f) && Time.time < Owner.dodgeUntil)
         {
             // Tacle esquivé : bonus de style.
             style[Owner.team].Add(20);
             p.lunging = false; p.stunUntil = Time.time + config.tackleStun;
         }
-        else if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < config.tackleReach * (Owner.joga ? config.jogaProtect : 1f))
+        else if (Owner != null && Owner.team != p.team && !HandsOn && d.magnitude < config.tackleReach * (Owner.joga ? config.jogaProtect : 1f))
         {
             style[p.team].Add(10);
             Owner.stunUntil = Time.time + 0.5f;
@@ -350,7 +352,8 @@ public partial class MatchManager : MonoBehaviour
             if (d.magnitude > config.controlRadius * (p.joga ? config.jogaControl : 1f)) continue;
             if (lastKicker != null && lastKicker != p && lastKicker.team == p.team) style[p.team].Add(5);
             features.ForEach(x => x.Received(p, lastKicker));
-            lastKicker = null;
+            HandsOn = p.keeper && CanUseHands(p);
+            lastKicker = null; headTouch = false;
             Owner = p; takenAt = Time.time;
             SetBallFree(false);
             return;
@@ -394,6 +397,7 @@ public partial class MatchManager : MonoBehaviour
     void Release(Footballer p)
     {
         Owner = null; lastKicker = p; kickedAt = Time.time;
+        headTouch = false; HandsOn = false; p.juggleUntil = 0;
         p.kickAt = Time.time;
         SetBallFree(true);
     }

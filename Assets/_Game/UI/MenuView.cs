@@ -17,7 +17,7 @@ public class MenuView
     {
         var setup = m.setup; var screen = m.router.Current; float y = 70; int d;
         // Fond tiré au sort à chaque retour à l'accueil.
-        bool home = screen == GameFlowState.Home || screen == GameFlowState.Play;
+        bool home = screen == GameFlowState.Home || screen == GameFlowState.Match;
         if (home && wasElsewhere && backgrounds.Length > 0) background = Random.Range(0, backgrounds.Length);
         wasElsewhere = !home;
         if (home && backgrounds.Length > 0)
@@ -27,15 +27,38 @@ public class MenuView
         switch (screen)
         {
             case GameFlowState.Home:
-                if (m.focus.Button(y, "Jouer")) Next(GameFlowState.Play);
-                if (m.focus.Button(y += 46, "Menu")) Next(GameFlowState.Hub);
-                if (m.focus.Button(y += 46, "Settings")) Next(GameFlowState.Settings);
-                if (m.focus.Button(y += 46, "Main Settings")) Next(GameFlowState.MainSettings);
+                if (m.focus.Button(y, "Match")) Next(GameFlowState.Match);
+                if (m.focus.Button(y += 46, "Réglages")) Next(GameFlowState.MainSettings);
                 if (m.focus.Button(y += 46, "Quitter le jeu")) Application.Quit();
                 return;
-            case GameFlowState.Play:
-                if (m.focus.Button(y, "vs IA")) { setup.twoPlayers = false; Next(GameFlowState.Format); }
-                if (m.focus.Button(y += 46, "1v1 Local (2 joueurs)")) { setup.twoPlayers = true; Next(GameFlowState.Format); }
+            case GameFlowState.Match:
+                if (m.focus.Button(y, "Match amical")) Next(GameFlowState.Friendly);
+                if (m.focus.Button(y += 46, "Mode quartier")) { setup.arena = 0; m.ShowArena(); Next(GameFlowState.Quarter); }
+                break;
+            case GameFlowState.Friendly:
+                if (m.focus.Button(y, "Match simple")) Next(GameFlowState.Simple);
+                if (m.focus.Button(y += 46, "Championnat")) Next(GameFlowState.League);
+                break;
+            case GameFlowState.Simple:
+                if (m.focus.Button(y, "Contre l'IA")) { setup.twoPlayers = false; Next(GameFlowState.Format); }
+                if (m.focus.Button(y += 46, "Multijoueur (2 joueurs)")) { setup.twoPlayers = true; Next(GameFlowState.Format); }
+                break;
+            case GameFlowState.League:
+                GUI.Label(new Rect(Screen.width / 2f - 110, y, 260, 130), m.league.Table());
+                if (m.focus.Button(y += 138, m.league.Round < 5 ? $"Jouer la journée {m.league.Round + 1}" : "Nouveau championnat"))
+                {
+                    if (m.league.Round < 5) m.league.Play(); else m.league.Restart();
+                }
+                break;
+            case GameFlowState.Quarter:
+                if (m.focus.Button(y, $"Roi du quartier : étape {Mathf.Min(m.king.Stage + 1, 10)}/10")) m.king.Start();
+                d = m.focus.Cycle(y += 52, "Défi", m.challenges.Describe(challenge));
+                challenge = Widgets.Wrap(challenge + d, m.Arenas.Length);
+                if (m.focus.Button(y += 40, "Jouer ce défi"))
+                {
+                    setup.arena = challenge; setup.knockout = false; setup.twoPlayers = false;
+                    m.StartMatch();
+                }
                 break;
             case GameFlowState.Format:
                 if (m.focus.Cycle(y, "Format", setup.knockout ? "K.O." : "Match complet") != 0) setup.knockout = !setup.knockout;
@@ -47,6 +70,11 @@ public class MenuView
             case GameFlowState.Stadium:
                 d = m.focus.Cycle(y, "Stade", m.Arenas[setup.arena]);
                 if (d != 0) { setup.arena = Widgets.Wrap(setup.arena + d, m.Arenas.Length); m.ShowArena(); }
+                if (!setup.twoPlayers)
+                {
+                    int level = m.focus.Cycle(y += 34, "Difficulté", new[] { "Facile", "Normal", "Difficile" }[m.config.difficulty]);
+                    m.config.difficulty = Widgets.Wrap(m.config.difficulty + level, 3);
+                }
                 if (m.focus.Button(y += 46, "Suivant : ballon")) Next(GameFlowState.BallChoice);
                 break;
             case GameFlowState.BallChoice:
@@ -73,17 +101,6 @@ public class MenuView
                 GUI.DrawTexture(new Rect(Screen.width / 2f - 130, y, 260, 130), m.PreviewTexture);
                 if (m.focus.Button(y += 135, "COUP D'ENVOI")) m.StartMatch();
                 break;
-            case GameFlowState.Hub:
-                GUI.DrawTexture(new Rect(Screen.width / 2f - 160, y, 320, 160), m.PreviewTexture);
-                d = m.focus.Cycle(y += 170, "Défi de quartier", m.challenges.Describe(challenge));
-                challenge = Widgets.Wrap(challenge + d, m.Arenas.Length);
-                if (m.focus.Button(y += 40, "Jouer ce défi"))
-                {
-                    setup.arena = challenge; setup.knockout = false; setup.twoPlayers = false;
-                    m.StartMatch();
-                }
-                if (m.focus.Button(y += 44, $"Roi du quartier : étape {Mathf.Min(m.king.Stage + 1, 10)}/10")) m.king.Start();
-                break;
             case GameFlowState.Settings:
                 Widgets.QuickAudio(y, m);
                 y += 126;
@@ -101,7 +118,8 @@ public class MenuView
                 if (aid != 0) { s.passMode = Widgets.Wrap(s.passMode + aid, 3); m.ApplySettings(); }
                 if (Toggle(y += 36, "Défense assistée", s.assistDefense)) { s.assistDefense = !s.assistDefense; m.ApplySettings(); }
                 if (Toggle(y += 36, "Récupération assistée", s.assistRecover)) { s.assistRecover = !s.assistRecover; m.ApplySettings(); }
-                if (m.focus.Cycle(y += 36, "Mode défensif", s.defenseMode == 0 ? "Classique" : "Tactique") != 0) { s.defenseMode = 1 - s.defenseMode; m.ApplySettings(); }
+                if (m.focus.Cycle(y += 36, "Défense joueur 1", s.defense1 == 0 ? "Classique" : "Tactique") != 0) { s.defense1 = 1 - s.defense1; m.ApplySettings(); }
+                if (m.focus.Cycle(y += 36, "Défense joueur 2", s.defense2 == 0 ? "Classique" : "Tactique") != 0) { s.defense2 = 1 - s.defense2; m.ApplySettings(); }
                 break;
         }
         if (m.focus.Button(y + 46, "Retour")) m.router.Back();
@@ -113,19 +131,17 @@ public class MenuView
         string[] cameras = { "Street PSP", "Large 2J", "Haute" };
         int d = m.focus.Cycle(y, "Caméra", cameras[s.camera % 3]);
         if (d != 0) s.camera = Widgets.Wrap(s.camera + d, 3);
-        int f = m.focus.Cycle(y += 34, "Champ de vision", (52 + s.fov).ToString());
-        s.fov = Mathf.Clamp(s.fov + f * 4, -12, 16);
-        int a = m.focus.Cycle(y += 34, "Anticipation", s.lookAhead.ToString("0.00"));
-        s.lookAhead = Mathf.Clamp(s.lookAhead + a * 0.05f, 0, 0.5f);
         if (Toggle(y += 34, "Replay de but", s.replay)) { s.replay = !s.replay; m.ApplySettings(); }
         int r = m.focus.Cycle(y += 34, "Ralentis de but", s.slowMotion ? "Activés" : "Désactivés");
         if (r != 0) s.slowMotion = !s.slowMotion;
         if (m.focus.Cycle(y += 34, "Plein écran", Screen.fullScreen ? "Oui" : "Non") != 0) Screen.fullScreen = !Screen.fullScreen;
         int q = m.focus.Cycle(y += 34, "Graphismes", QualitySettings.names[QualitySettings.GetQualityLevel()]);
         if (q != 0) QualitySettings.SetQualityLevel(Widgets.Wrap(QualitySettings.GetQualityLevel() + q, QualitySettings.names.Length), true);
-        if (d != 0 || f != 0 || a != 0 || r != 0) m.ApplySettings();
+        if (d != 0 || r != 0) m.ApplySettings();
         if (Toggle(y += 34, "Secousse réduite", s.reduceShake)) { s.reduceShake = !s.reduceShake; m.ApplySettings(); }
         y += 36;
+        if (m.focus.Button(y, "Audio et curseur")) Next(GameFlowState.Settings);
+        y += 42;
         if (m.focus.Button(new Rect(Screen.width / 2f - 260, y, 255, 34), "Calibrage manette")) Next(GameFlowState.Calibration);
         if (m.focus.Button(new Rect(Screen.width / 2f + 5, y, 255, 34), "Assistances IA")) Next(GameFlowState.Assists);
     }

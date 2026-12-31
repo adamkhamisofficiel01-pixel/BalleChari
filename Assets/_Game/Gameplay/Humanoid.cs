@@ -15,6 +15,12 @@ public class Humanoid : MonoBehaviour, IPlayerVisual
         windupUntil = Time.time + windup;
     }
 
+    public void Trick(TrickKind kind)
+    {
+        if (animator != null) animator.SetTrigger(kind.ToString());
+        else if (kind == TrickKind.Lift) player.kickAt = Time.time;
+    }
+
     public void Aerial(AerialKind kind)
     {
         if (animator != null) animator.SetTrigger(kind.ToString());
@@ -97,6 +103,7 @@ public class Humanoid : MonoBehaviour, IPlayerVisual
         legR.localRotation = Quaternion.Euler(Time.time - player.kickAt < 0.22f ? -75f : -swing, 0, 0);
         armL.localRotation = Quaternion.Euler(-swing * 0.8f, 0, -10);
         armR.localRotation = Quaternion.Euler(swing * 0.8f, 0, 10);
+        if (Time.time < player.juggleUntil) legR.localRotation = Quaternion.Euler(-35f - 30f * Mathf.Abs(Mathf.Sin(Time.time * 9f)), 0, 0);
         if (Time.time < windupUntil)   // élan : jambe armée loin derrière
         {
             legR.localRotation = Quaternion.Euler(80, 0, 0);

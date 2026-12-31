@@ -6,7 +6,7 @@ public class GameSettingsData
 {
     public bool musicOn = true, slowMotion = true, replay = true;
     public float music = 0.6f, effects = 0.8f, voice = 1f, fov, lookAhead = 0.25f;
-    public int camera, device, cursor, defenseMode;
+    public int camera, device, cursor, defense1, defense2;
     public string[] padMap;
     public bool reduceShake;
     public int passMode = 2;    // 0 désactivée, 1 légère, 2 assistée

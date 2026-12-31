@@ -16,6 +16,15 @@ public partial class MatchManager
     [System.NonSerialized] public MenuFocus focus;
     [System.NonSerialized] public Challenges challenges;
     [System.NonSerialized] public KingOfHood king;
+    [System.NonSerialized] public Championship league;
+    public bool Overview { get; set; }
+
+    public void Resume()
+    {
+        paused = false; Overview = false; Time.timeScale = 1f;
+        keyboard.Clear(); keyboard2.Clear();
+        settings.Save();
+    }
     bool endSent;
 
     public string[] Arenas => arenas;
@@ -47,6 +56,8 @@ public partial class MatchManager
         features.Add(wall);
         features.Add(challenges);
         features.Add(king);
+        league = new Championship(this);
+        features.Add(league);
         if (!Ball.TryGetComponent(out BallContact contact)) contact = Ball.gameObject.AddComponent<BallContact>();
         contact.wall = () => features.ForEach(f => f.WallBounce());
         ApplySettings();
@@ -96,7 +107,7 @@ public partial class MatchManager
 
     public void ReturnToMenu(GameFlowState screen)
     {
-        paused = false; Time.timeScale = 1f;
+        paused = false; Overview = false; Time.timeScale = 1f;
         settings.Save();
         features.ForEach(f => f.ResetState());
         StopReplay();
@@ -104,7 +115,7 @@ public partial class MatchManager
         rumbling?.ResetHaptics();
         state = State.Menu;
         router.Reset();
-        if (screen != GameFlowState.Home) { router.Go(GameFlowState.Play); router.Go(screen); }
+        if (screen != GameFlowState.Home) { router.Go(GameFlowState.Match); router.Go(screen); }
         sound.paused = false;
         sound.Menu();
     }

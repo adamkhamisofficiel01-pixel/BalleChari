@@ -65,6 +65,7 @@ public partial class MatchManager
         p.GetComponent<IPlayerVisual>()?.Aerial(kind);
         crossLive = false;
         curve = 0; header = speed == 18f ? p : null;
+        headTouch = speed == 18f; HandsOn = false;
         Ball.linearVelocity = dir * speed + Vector3.up * lift;
         lastKicker = p; kickedAt = p.kickAt = Time.time;
         p.defendReady = Time.time + config.defendCooldown;

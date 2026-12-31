@@ -16,7 +16,7 @@ public class CameraRig : MonoBehaviour
     void LateUpdate()
     {
         var cam = GetComponent<Camera>();
-        if (match.InMenu)   // lent survol du stade choisi
+        if (match.InMenu || match.Paused && match.Overview)   // lent survol du stade choisi
         {
             var orbit = Quaternion.Euler(0, Mathf.Sin(Time.unscaledTime * 0.15f) * 35, 0);
             transform.position = orbit * new Vector3(0, 20, -46);
@@ -44,7 +44,8 @@ public class CameraRig : MonoBehaviour
         // Anticipation : la caméra regarde un peu devant le ballon.
         float ahead = Mathf.Clamp(velocity.x * match.settings.lookAhead, -4f, 4f);
         var wanted = new Vector3(ball.x * v.follow + ahead, 1.5f, ball.z * 0.3f);
-        target = Vector3.SmoothDamp(target, wanted, ref speed, 0.25f);
+        if (match.Paused) target = wanted;
+        else target = Vector3.SmoothDamp(target, wanted, ref speed, 0.25f);
         transform.position = target + new Vector3(0, v.height - 1.5f, -v.dist);
         transform.LookAt(target);
         float fov = 52 + match.settings.fov + zoom + Mathf.Clamp(velocity.magnitude * 0.3f, 0, 8) + match.PlayerSpread * 0.6f;

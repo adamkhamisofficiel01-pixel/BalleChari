@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special, block, cross, slide, sprint, press, jump, auto; public float power; }
+public struct PlayerCommand { public Vector3 move; public bool pass, shoot, tackle, change, skill, nutmeg, special, block, cross, slide, sprint, press, jump, auto, lift, juggle; public float power; }
 
 public interface ICommandSource { PlayerCommand Read(); }
 
@@ -12,7 +12,7 @@ public class KeyboardInput : ICommandSource
     readonly bool second;
     PlayerCommand latch;
     public GameSettingsData settings;
-    bool triggerHeld;
+    bool triggerHeld, stickUp;
     InputDevice Pad => PadReader.Get(Index, settings?.device ?? 0);
     float passStart = -1, shootStart = -1, crossStart = -1, passUntil, shootUntil, crossUntil, power;
     public bool canCharge = true;    // faux en défense : aucune jauge
@@ -60,7 +60,14 @@ public class KeyboardInput : ICommandSource
         bool down = PadReader.Button(d, PadButton.Special, settings)?.ReadValue() > (settings?.deadTrigger ?? 0.3f);
         latch.special |= down && !triggerHeld;
         triggerHeld = down;
+        // Stick droit : haut = levée en cloche, bas ou R3 = jonglage.
+        var right = d is Gamepad g ? g.rightStick.ReadValue() : Vector2.zero;
+        latch.lift |= right.y > 0.7f && !stickUp;
+        latch.juggle |= right.y < -0.7f && !stickUp || d is Gamepad pad && pad.rightStickButton.wasPressedThisFrame;
+        stickUp = Mathf.Abs(right.y) > 0.5f;
         if (k == null) return;
+        latch.juggle |= (second ? k.digit9Key : k.digit1Key).wasPressedThisFrame;
+        latch.lift |= (second ? k.digit0Key : k.digit2Key).wasPressedThisFrame;
         latch.tackle |= (second ? k.jKey : k.fKey).wasPressedThisFrame;
         latch.slide |= (second ? k.hKey : k.vKey).wasPressedThisFrame;
         latch.change |= (second ? k.rightShiftKey : k.leftShiftKey).wasPressedThisFrame;

@@ -11,6 +11,8 @@ public partial class MatchManager
         return baseSpeed * (sprint ? config.sprintFactor : config.runFactor) * (c.auto ? config.pressSpeed : 1f);
     }
 
+    int Mode(Footballer p) => p == controlled2 ? settings.defense2 : settings.defense1;
+
     bool Attacking(int team, Footballer p)
     {
         if (Owner != null) return Owner.team == team;
@@ -62,7 +64,7 @@ public partial class MatchManager
         p.kickAt = Time.time;
         Vector3 d = Ball.position - p.transform.position; d.y = 0;
         float reach = config.standReach * (Owner != null && Owner.joga ? config.jogaProtect : 1f);
-        if (Owner != null && Owner.team != p.team && !Owner.keeper && d.magnitude < reach && Time.time >= Owner.dodgeUntil)
+        if (Owner != null && Owner.team != p.team && !HandsOn && d.magnitude < reach && Time.time >= Owner.dodgeUntil)
         {
             Owner.stunUntil = Time.time + 0.4f;
             Owner = p; takenAt = Time.time;
@@ -75,7 +77,7 @@ public partial class MatchManager
     // Classique : Pressing + Sprint va chercher le ballon. Tactique : tout est manuel.
     PlayerCommand Press(Footballer p, PlayerCommand c)
     {
-        if (settings.defenseMode != 0 || !c.press || p.keeper) return c;
+        if (Mode(p) != 0 || !c.press || p.keeper) return c;
         if (Owner != null && Owner.team == p.team) return c;
         Vector3 to = (Owner != null ? Owner.transform.position + Owner.facing * 0.8f : Ball.position) - p.transform.position; to.y = 0;
         if (to.magnitude > config.pressRange) return c;
