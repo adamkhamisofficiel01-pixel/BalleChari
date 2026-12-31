@@ -61,6 +61,9 @@ public partial class MatchManager
         else if (Ball.position.y > 1.4f) { speed = 18f; lift = -1.5f; Show(p, "TÊTE !", 15); }
         else { speed = 23f; Show(p, "REPRISE DE VOLÉE !", 10); OnAcrobaticShot?.Invoke(p); }
 
+        var kind = p.acroBack ? AerialKind.Bicycle : speed == 18f ? AerialKind.Header : AerialKind.Volley;
+        p.GetComponent<IPlayerVisual>()?.Aerial(kind);
+        crossLive = false;
         curve = 0; header = speed == 18f ? p : null;
         Ball.linearVelocity = dir * speed + Vector3.up * lift;
         lastKicker = p; kickedAt = p.kickAt = Time.time;

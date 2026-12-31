@@ -8,9 +8,10 @@ public class GameSettingsData
     public float music = 0.6f, effects = 0.8f, voice = 1f, fov, lookAhead = 0.25f;
     public int camera, device, cursor, defenseMode;
     public string[] padMap;
+    public int passMode = 2;    // 0 désactivée, 1 légère, 2 assistée
     public float cursorSize = 1f, cursorOpacity = 0.9f;
     public float deadLeft = 0.2f, deadTrigger = 0.3f;
-    public bool invertX, invertY, assistPass = true, assistShot, assistDefense, assistRecover;
+    public bool invertX, invertY, assistShot, assistDefense, assistRecover;
 
     public static GameSettingsData Load()
     {

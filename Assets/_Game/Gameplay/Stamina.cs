@@ -11,21 +11,47 @@ public partial class MatchManager
         return baseSpeed * (sprint ? config.sprintFactor : config.runFactor) * (c.auto ? config.pressSpeed : 1f);
     }
 
-    // Centre : ballon levé vers le coéquipier le plus avancé.
-    void Cross(Footballer p)
+    bool Attacking(int team, Footballer p)
     {
-        Vector3 target = new Vector3(Dir(p.team) * config.length * 0.36f, 0, 0);
-        float best = float.MinValue;
-        foreach (var mate in players)
-        {
-            if (mate.team != p.team || mate == p || mate.keeper) continue;
-            float score = mate.transform.position.x * Dir(p.team);
-            if (score > best && score > 0) { best = score; target = mate.transform.position + mate.body.linearVelocity * 0.8f; }   // dans la course
-        }
-        Vector3 to = target - p.transform.position; to.y = 0;
+        if (Owner != null) return Owner.team == team;
+        if (lastKicker != null && lastKicker.team == team) return true;
+        return p != null && Vector3.Distance(p.transform.position, Ball.position) < 4f;
+    }
+
+    float PassSpeed(float reach, float power, int mode)
+    {
+        float free = Mathf.Lerp(12f, config.passMaxSpeed, power);
+        if (mode == 0 || reach <= 0) return free;
+        // Courte et tendue ou appuyée : la vitesse d'arrivée suit la jauge.
+        float aimed = Mathf.Clamp(1.4f * Mathf.Lerp(config.passArrivalSoft, config.passArrivalHard, power) + 0.6f * reach, 10f, config.passMaxSpeed);
+        return mode == 1 ? (aimed + free) / 2 : aimed;
+    }
+
+    bool crossLive;
+    readonly bool[] aerialTried = new bool[2];
+
+    // Centre : part exactement dans la direction du joueur, dosé par la jauge.
+    void Cross(Footballer p, float power)
+    {
+        Vector3 dir = p.facing; dir.y = 0; dir.Normalize();
         Release(p);
-        Ball.position = p.transform.position + to.normalized * 1.2f + Vector3.down * 0.7f;
-        Ball.linearVelocity = to.normalized * Mathf.Clamp(to.magnitude * 0.95f, 8f, 20f) + Vector3.up * 6.5f;
+        Ball.position = p.transform.position + dir * 1.2f + Vector3.down * 0.7f;
+        Ball.linearVelocity = dir * Mathf.Lerp(config.crossMinSpeed, config.crossMaxSpeed, power)
+            + Vector3.up * Mathf.Lerp(config.crossMinLift, config.crossMaxLift, power);
+        crossLive = true; aerialTried[0] = aerialTried[1] = false;
+    }
+
+    // Le joueur le mieux placé de chaque équipe tente une reprise quand le centre redescend.
+    PlayerCommand AutoAerial(Footballer p, PlayerCommand c)
+    {
+        if (Owner != null || Time.time - kickedAt > 3f) crossLive = false;
+        if (!crossLive || p.keeper || p == lastKicker || aerialTried[p.team] || Time.time < p.defendReady) return c;
+        if (Ball.position.y < 0.7f || Ball.position.y > 2.8f || Ball.linearVelocity.y > 0) return c;
+        Vector3 d = Ball.position - p.transform.position; d.y = 0;
+        if (d.magnitude > 1.8f) return c;
+        aerialTried[p.team] = true;
+        if (Random.value < config.aerialChance) c.shoot = true;
+        return c;
     }
 
     // Tacle debout : coup de pied court, sans glissade.

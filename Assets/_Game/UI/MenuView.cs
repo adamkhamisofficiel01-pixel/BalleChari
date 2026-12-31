@@ -97,7 +97,8 @@ public class MenuView
                 break;
             case GameFlowState.Assists:
                 var s = m.settings;
-                if (Toggle(y, "Passes assistées", s.assistPass)) { s.assistPass = !s.assistPass; m.ApplySettings(); }
+                int aid = m.focus.Cycle(y, "Aide aux passes", new[] { "Désactivée", "Légère", "Assistée" }[s.passMode % 3]);
+                if (aid != 0) { s.passMode = Widgets.Wrap(s.passMode + aid, 3); m.ApplySettings(); }
                 if (Toggle(y += 36, "Défense assistée", s.assistDefense)) { s.assistDefense = !s.assistDefense; m.ApplySettings(); }
                 if (Toggle(y += 36, "Récupération assistée", s.assistRecover)) { s.assistRecover = !s.assistRecover; m.ApplySettings(); }
                 if (m.focus.Cycle(y += 36, "Mode défensif", s.defenseMode == 0 ? "Classique" : "Tactique") != 0) { s.defenseMode = 1 - s.defenseMode; m.ApplySettings(); }

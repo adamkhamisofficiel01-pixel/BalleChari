@@ -41,8 +41,13 @@ public static class TeamAI
         Vector3 target;
         if (p.keeper)
             target = new Vector3(p.home.x, 0, Mathf.Clamp(ball.z, -cfg.goalWidth / 2, cfg.goalWidth / 2));
-        else if (m.Closest(p.team, ball) == p && (m.Owner == null || m.Owner.team != p.team))
+        else if (m.Closest(p.team, ball) == p && (m.Owner == null || m.Owner.team != p.team) &&
+                 (!Easy(p, m) || Vector3.Distance(Flat(p.transform.position), ball) < cfg.easyChaseRange))
+        {
+            // Un seul joueur par équipe dispute le ballon.
             target = ball;
+            c.sprint = !Easy(p, m) && p.stamina > 0.25f;
+        }
         else
         {
             target = p.home + new Vector3(ball.x * 0.6f, 0, ball.z * 0.25f);
@@ -69,11 +74,17 @@ public static class TeamAI
         // Appels : un joueur sur deux se projette quand son équipe a le ballon.
         if (!p.keeper && owner != null && owner.team == p.team && m.players.IndexOf(p) % 2 == 0)
             target.x = Mathf.Clamp(target.x + dir * 5f, -cfg.length / 2 + 2, cfg.length / 2 - 3);
+        // Les autres gardent leurs distances : pas de meute sur un ballon libre.
+        if (!p.keeper && owner == null && target != ball && Vector3.Distance(target, ball) < 5f)
+            target = ball + (p.home - ball).normalized * 5f;
         Vector3 d = target - Flat(p.transform.position);
         c.move = Vector3.ClampMagnitude(d, 1f);
-        c.sprint = d.magnitude > 6f && p.stamina > 0.4f;
+        c.sprint |= !Easy(p, m) && d.magnitude > 6f && p.stamina > 0.4f;
         return c;
     }
+
+    // IA adverse en Facile, contre un seul joueur humain.
+    static bool Easy(Footballer p, MatchManager m) => !m.setup.twoPlayers && p.team == 1 && m.config.difficulty == 0;
 
     static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
 }

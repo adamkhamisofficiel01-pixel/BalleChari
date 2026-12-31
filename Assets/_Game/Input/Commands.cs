@@ -14,20 +14,21 @@ public class KeyboardInput : ICommandSource
     public GameSettingsData settings;
     bool triggerHeld;
     InputDevice Pad => PadReader.Get(Index, settings?.device ?? 0);
-    float passStart = -1, shootStart = -1, passUntil, shootUntil, power;
+    float passStart = -1, shootStart = -1, crossStart = -1, passUntil, shootUntil, crossUntil, power;
+    public bool canCharge = true;    // faux en défense : aucune jauge
 
     public KeyboardInput(bool second = false) => this.second = second;
     int Index => second ? 1 : 0;
 
-    public void Clear() { latch = default; passStart = shootStart = -1; passUntil = shootUntil = 0; }
-    public void Consume() => passUntil = shootUntil = 0;
+    public void Clear() { latch = default; passStart = shootStart = crossStart = -1; passUntil = shootUntil = crossUntil = 0; }
+    public void Consume() => passUntil = shootUntil = crossUntil = 0;
 
     // Jauge en cours de charge (0 à 1).
     public float Charge
     {
         get
         {
-            float start = Mathf.Max(passStart, shootStart);
+            float start = Mathf.Max(passStart, Mathf.Max(shootStart, crossStart));
             return start < 0 ? 0 : Mathf.Clamp01((Time.unscaledTime - start) / FullCharge);
         }
     }
@@ -47,7 +48,10 @@ public class KeyboardInput : ICommandSource
               shootKey?.wasReleasedThisFrame == true || shootPad?.wasReleasedThisFrame == true, ref shootStart, ref shootUntil);
 
         bool Pad1(PadButton b) => PadReader.Button(d, b, settings)?.wasPressedThisFrame == true;
-        latch.cross |= Pad1(PadButton.Cross);
+        var crossPad = PadReader.Button(d, PadButton.Cross, settings);
+        var crossKey = k == null ? null : second ? k.nKey : k.xKey;
+        Track(crossKey?.wasPressedThisFrame == true || crossPad?.wasPressedThisFrame == true,
+              crossKey?.wasReleasedThisFrame == true || crossPad?.wasReleasedThisFrame == true, ref crossStart, ref crossUntil);
         latch.tackle |= Pad1(PadButton.Tackle);
         latch.slide |= Pad1(PadButton.Slide);
         latch.nutmeg |= Pad1(PadButton.Nutmeg);
@@ -57,7 +61,6 @@ public class KeyboardInput : ICommandSource
         latch.special |= down && !triggerHeld;
         triggerHeld = down;
         if (k == null) return;
-        latch.cross |= (second ? k.nKey : k.xKey).wasPressedThisFrame;
         latch.tackle |= (second ? k.jKey : k.fKey).wasPressedThisFrame;
         latch.slide |= (second ? k.hKey : k.vKey).wasPressedThisFrame;
         latch.change |= (second ? k.rightShiftKey : k.leftShiftKey).wasPressedThisFrame;
@@ -68,6 +71,7 @@ public class KeyboardInput : ICommandSource
 
     void Track(bool pressed, bool released, ref float start, ref float until)
     {
+        if (!canCharge) { start = -1; return; }
         if (pressed) start = Time.unscaledTime;
         if (!released || start < 0) return;
         power = Mathf.Clamp01((Time.unscaledTime - start) / FullCharge);
@@ -81,6 +85,7 @@ public class KeyboardInput : ICommandSource
         latch = default;
         c.pass = Time.unscaledTime < passUntil;
         c.shoot = Time.unscaledTime < shootUntil;
+        c.cross = Time.unscaledTime < crossUntil;
         c.power = power;
         float x = 0, z = 0;
         var k = Keyboard.current;

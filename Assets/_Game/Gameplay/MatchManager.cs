@@ -184,6 +184,7 @@ public partial class MatchManager : MonoBehaviour
 
     void Update()
     {
+        keyboard.canCharge = Attacking(0, controlled); keyboard2.canCharge = Attacking(1, controlled2);
         keyboard.Poll(); keyboard2.Poll();
         UpdatePreview();
         if (!paused) features.ForEach(x => x.Tick());
@@ -234,7 +235,7 @@ public partial class MatchManager : MonoBehaviour
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
             p.transform.localScale = Vector3.one;
-            if (TryAerial(p, cmd)) continue;
+            if (TryAerial(p, AutoAerial(p, cmd))) continue;
             if (Defend(p, cmd, isHuman ? config.playerSpeed : config.aiSpeed)) continue;
             if (TrySkill(p, cmd)) continue;
             if (Time.time < p.dodgeUntil)
@@ -249,7 +250,11 @@ public partial class MatchManager : MonoBehaviour
                 Kick(p, cmd.shoot, isHuman ? cmd.power : 0.6f);
                 if (p == controlled) keyboard.Consume(); else if (p == controlled2) keyboard2.Consume();
             }
-            else if (cmd.cross && Owner == p) Cross(p);
+            else if (cmd.cross && Owner == p)
+            {
+                Cross(p, isHuman ? cmd.power : 0.5f);
+                if (p == controlled) keyboard.Consume(); else if (p == controlled2) keyboard2.Consume();
+            }
             else if (cmd.tackle && Owner != null && Owner.team != p.team && !p.keeper && !cmd.slide) StandTackle(p);
             else if (cmd.slide && Owner != p && !p.keeper && Time.time >= p.tackleReady)
             {
@@ -360,7 +365,8 @@ public partial class MatchManager : MonoBehaviour
             p.facing = dir;
         }
         float reach = 0;
-        if (!shoot && !(human && !settings.assistPass))
+        int mode = human ? settings.passMode : 2;
+        if (!shoot && mode > 0)
         {
             // Passe vers le coéquipier le mieux placé dans la direction du regard.
             float best = float.MinValue; float forward = Dir(p.team);
@@ -380,10 +386,11 @@ public partial class MatchManager : MonoBehaviour
             }
         }
         dir.y = 0; dir.Normalize();
+        if (mode == 1 && reach > 0) dir = Vector3.Slerp(p.facing, dir, 0.5f).normalized;   // aide légère
         Release(p);
         Ball.position = p.transform.position + dir * 1.2f + Vector3.down * 0.7f;
         if (shoot && power > 0.95f) dir = Quaternion.Euler(0, Random.Range(-3f, 3f), 0) * dir;   // surcharge : dévissage
-        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : (reach > 0 ? Mathf.Clamp(reach * 0.8f + power * 8f, 9f, 23f) : Mathf.Lerp(10f, 23f, power));
+        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : PassSpeed(reach, power, mode);
         Ball.linearVelocity = dir * speed + Vector3.up * (shoot ? power * power * 4f : 0f);
         StyleKick(p, dir, shoot, power);
         if (shoot) AutoBlock(p, dir);

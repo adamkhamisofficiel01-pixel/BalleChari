@@ -23,5 +23,9 @@ public class MatchConfig
     public float pressRange = 14f, pressSpeed = 1f, pressBlend = 0.9f, pressTackleDelay = 1.6f;
     // Contre automatique au moment d'un tir adverse.
     public float autoBlockRange = 2f, autoBlockChance = 0.6f;
+    // Passes : vitesse calculée selon la distance (le ballon est freiné par le sol).
+    public float passArrivalSoft = 5f, passArrivalHard = 11f, passMaxSpeed = 34f;
+    public float crossMinSpeed = 9f, crossMaxSpeed = 22f, crossMinLift = 5f, crossMaxLift = 8f;
+    public float aerialChance = 0.7f, easyChaseRange = 5f;
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }

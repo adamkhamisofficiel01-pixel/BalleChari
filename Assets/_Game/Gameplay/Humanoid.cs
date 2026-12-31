@@ -1,13 +1,19 @@
 using UnityEngine;
 
 // Visuel seul : la physique et les règles restent sur la capsule, devenue invisible.
-public class Humanoid : MonoBehaviour
+public class Humanoid : MonoBehaviour, IPlayerVisual
 {
     Footballer player;
     Transform root, legL, legR, armL, armR;
     Animator animator;
     Vector3 last;
-    float phase, speed, kickSeen;
+    float phase, speed, kickSeen, armsUntil;
+
+    public void Aerial(AerialKind kind)
+    {
+        if (animator != null) animator.SetTrigger(kind.ToString());
+        else if (kind == AerialKind.Header) armsUntil = Time.time + 0.4f;
+    }
 
     public void Build(Color skin)
     {
@@ -85,5 +91,6 @@ public class Humanoid : MonoBehaviour
         legR.localRotation = Quaternion.Euler(Time.time - player.kickAt < 0.22f ? -75f : -swing, 0, 0);
         armL.localRotation = Quaternion.Euler(-swing * 0.8f, 0, -10);
         armR.localRotation = Quaternion.Euler(swing * 0.8f, 0, 10);
+        if (Time.time < armsUntil) { armL.localRotation = Quaternion.Euler(0, 0, -75); armR.localRotation = Quaternion.Euler(0, 0, 75); }
     }
 }
