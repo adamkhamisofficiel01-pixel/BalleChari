@@ -19,5 +19,9 @@ public class MatchConfig
     public float blockTime = 0.6f, jumpTime = 0.55f, defendCooldown = 1f, tackleCooldown = 1.2f;
     public float runFactor = 0.85f, sprintFactor = 1.3f, sprintDuration = 4f, recoverDuration = 7f;
     public float standReach = 1.5f;
+    // Pressing (mode Classique) : réactivité, vitesse et limites.
+    public float pressRange = 14f, pressSpeed = 1f, pressBlend = 0.9f, pressTackleDelay = 1.6f;
+    // Contre automatique au moment d'un tir adverse.
+    public float autoBlockRange = 2f, autoBlockChance = 0.6f;
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }

@@ -8,7 +8,7 @@ public partial class MatchManager
         bool sprint = c.sprint && c.move.sqrMagnitude > 0.1f && p.stamina > 0.05f;
         p.stamina = Mathf.Clamp01(p.stamina + Time.fixedDeltaTime * (sprint ? -1f / config.sprintDuration : 1f / config.recoverDuration));
         if (p.keeper) return baseSpeed;
-        return baseSpeed * (sprint ? config.sprintFactor : config.runFactor);
+        return baseSpeed * (sprint ? config.sprintFactor : config.runFactor) * (c.auto ? config.pressSpeed : 1f);
     }
 
     // Centre : ballon levé vers le coéquipier le plus avancé.
@@ -20,7 +20,7 @@ public partial class MatchManager
         {
             if (mate.team != p.team || mate == p || mate.keeper) continue;
             float score = mate.transform.position.x * Dir(p.team);
-            if (score > best && score > 0) { best = score; target = mate.transform.position; }
+            if (score > best && score > 0) { best = score; target = mate.transform.position + mate.body.linearVelocity * 0.8f; }   // dans la course
         }
         Vector3 to = target - p.transform.position; to.y = 0;
         Release(p);
@@ -46,15 +46,21 @@ public partial class MatchManager
         else p.stunUntil = Time.time + 0.25f;
     }
 
-    // Mode tactique : maintenir Passe pour aller cadrer le porteur (le tacle reste manuel).
+    // Classique : Pressing + Sprint va chercher le ballon. Tactique : tout est manuel.
     PlayerCommand Press(Footballer p, PlayerCommand c)
     {
-        if (settings.defenseMode != 1) return c;
-        c.block = false;
-        if (!c.press || Owner == null || Owner.team == p.team) return c;
-        Vector3 to = Owner.transform.position + Owner.facing * 1.1f - p.transform.position; to.y = 0;
-        c.move = Vector3.ClampMagnitude(to, 1f);
-        c.sprint |= to.magnitude > 4f;
+        if (settings.defenseMode != 0 || !c.press || p.keeper) return c;
+        if (Owner != null && Owner.team == p.team) return c;
+        Vector3 to = (Owner != null ? Owner.transform.position + Owner.facing * 0.8f : Ball.position) - p.transform.position; to.y = 0;
+        if (to.magnitude > config.pressRange) return c;
+        c.move = Vector3.Lerp(c.move, Vector3.ClampMagnitude(to, 1f), config.pressBlend);
+        c.auto = c.sprint;
+        if (c.sprint && Owner != null && HeldTime > config.protectTime && Time.time >= p.tackleReady &&
+            Vector3.Distance(p.transform.position, Ball.position) < config.standReach)
+        {
+            StandTackle(p);
+            p.tackleReady = Time.time + config.pressTackleDelay;
+        }
         return c;
     }
 }

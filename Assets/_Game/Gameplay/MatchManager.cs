@@ -352,7 +352,14 @@ public partial class MatchManager : MonoBehaviour
     {
         Vector3 dir = p.facing;
         bool human = p == controlled || p == controlled2;
-        if (shoot && human && settings.assistShot) { dir = AssistShot(p, dir); power = Mathf.Min(power, 0.9f); }
+        if (shoot)
+        {
+            // Tir toujours cadré : le joueur se retourne vers le but adverse.
+            var aim = new Vector3(Dir(p.team) * config.length / 2, 0, Mathf.Clamp(p.facing.z, -1f, 1f) * config.goalWidth * 0.35f);
+            dir = aim - p.transform.position; dir.y = 0; dir.Normalize();
+            p.facing = dir;
+        }
+        float reach = 0;
         if (!shoot && !(human && !settings.assistPass))
         {
             // Passe vers le coéquipier le mieux placé dans la direction du regard.
@@ -369,16 +376,17 @@ public partial class MatchManager : MonoBehaviour
                     float t = Mathf.Clamp01(Vector3.Dot(rel, to) / to.sqrMagnitude);
                     if ((rel - to * t).magnitude < 1.2f) s -= 6f;   // risque d'interception
                 }
-                if (s > best) { best = s; dir = to; }
+                if (s > best) { best = s; dir = to + mate.body.linearVelocity * (to.magnitude / 16f); reach = dir.magnitude; }
             }
         }
         dir.y = 0; dir.Normalize();
         Release(p);
         Ball.position = p.transform.position + dir * 1.2f + Vector3.down * 0.7f;
-        if (shoot && power > 0.9f) dir = Quaternion.Euler(0, Random.Range(-12f, 12f), 0) * dir;   // surcharge : dévissage
-        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : Mathf.Lerp(10f, 23f, power);
+        if (shoot && power > 0.95f) dir = Quaternion.Euler(0, Random.Range(-3f, 3f), 0) * dir;   // surcharge : dévissage
+        float speed = shoot ? Mathf.Lerp(14f, 27f, power) * p.shotMul : (reach > 0 ? Mathf.Clamp(reach * 0.8f + power * 8f, 9f, 23f) : Mathf.Lerp(10f, 23f, power));
         Ball.linearVelocity = dir * speed + Vector3.up * (shoot ? power * power * 4f : 0f);
         StyleKick(p, dir, shoot, power);
+        if (shoot) AutoBlock(p, dir);
     }
 
     void Release(Footballer p)

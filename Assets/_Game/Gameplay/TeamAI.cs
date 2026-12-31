@@ -18,7 +18,7 @@ public static class TeamAI
             c.move = (goal - Flat(p.transform.position)).normalized;
             if (m.HeldTime < 0.4f) return c;
             if (m.style[p.team].Full && toGoal < 16f) c.special = true;
-            if (pressed && Random.value < 0.03f) { if (Random.value < 0.5f) c.skill = true; else c.jump = true; }
+            if (pressed && Random.value < 0.03f) { if (Random.value < 0.5f) c.skill = true;  }
             if (!p.keeper && toGoal < cfg.length * 0.32f) { p.facing = (goal + Vector3.forward * Random.Range(-2.5f, 2.5f) - Flat(p.transform.position)).normalized; c.move = Vector3.zero; c.shoot = true; }
             else if ((p.keeper && m.HeldTime > 0.8f) || (!p.keeper && (pressed || m.HeldTime > 2.5f))) c.pass = true;
             return c;
@@ -33,10 +33,9 @@ public static class TeamAI
         }
 
         // Contre et tête de l'IA.
-        if (owner != null && owner.team != p.team && Vector3.Distance(p.transform.position, owner.transform.position) < 3.5f && Random.value < 0.02f) c.block = true;
         if (owner == null && m.Ball.position.y > 0.6f && Vector3.Distance(Flat(p.transform.position), ball) < 2f)
         {
-            if (Vector3.Distance(ball, goal) < 12f) c.shoot = true; else c.jump = true;
+            if (Vector3.Distance(ball, goal) < 12f) c.shoot = true; 
         }
 
         Vector3 target;
@@ -67,6 +66,9 @@ public static class TeamAI
             }
         }
 
+        // Appels : un joueur sur deux se projette quand son équipe a le ballon.
+        if (!p.keeper && owner != null && owner.team == p.team && m.players.IndexOf(p) % 2 == 0)
+            target.x = Mathf.Clamp(target.x + dir * 5f, -cfg.length / 2 + 2, cfg.length / 2 - 3);
         Vector3 d = target - Flat(p.transform.position);
         c.move = Vector3.ClampMagnitude(d, 1f);
         c.sprint = d.magnitude > 6f && p.stamina > 0.4f;

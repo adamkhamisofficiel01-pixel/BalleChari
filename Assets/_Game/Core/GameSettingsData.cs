@@ -7,7 +7,7 @@ public class GameSettingsData
     public bool musicOn = true, slowMotion = true, replay = true;
     public float music = 0.6f, effects = 0.8f, voice = 1f, fov, lookAhead = 0.25f;
     public int camera, device, cursor, defenseMode;
-    public string[] bindings;
+    public string[] padMap;
     public float cursorSize = 1f, cursorOpacity = 0.9f;
     public float deadLeft = 0.2f, deadTrigger = 0.3f;
     public bool invertX, invertY, assistPass = true, assistShot, assistDefense, assistRecover;

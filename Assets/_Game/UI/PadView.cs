@@ -1,59 +1,51 @@
 using UnityEngine;
 
-// Schéma de manette et réaffectation par capture d'appui.
+// Configuration façon PES : choisir une action, appuyer sur un bouton, c'est enregistré.
 public class PadView
 {
     readonly MatchManager m;
-    int action;
-    bool capturing, armed;
-    static string Name(int i) => new[] { "Passe / Pressing", "Tir", "Centre", "Sprint", "Tacle debout", "Tacle glissé",
-        "Saut / Tête", "Petit pont", "Feinte", "Tir spécial", "Changer de joueur", "Caméra", "Pause" }[i];
+    int action = -1;
+    bool armed;
+    readonly (PadButton id, string name)[] actions =
+    {
+        (PadButton.Pass, "Passe"), (PadButton.Shoot, "Tir"), (PadButton.Cross, "Centre"), (PadButton.Sprint, "Sprint"),
+        (PadButton.Tackle, "Tacle debout"), (PadButton.Slide, "Tacle glissé"), (PadButton.Press, "Pressing"), (PadButton.Nutmeg, "Petit pont"),
+        (PadButton.Skill, "Feinte"), (PadButton.Special, "Tir spécial"), (PadButton.Change, "Changer joueur"), (PadButton.View, "Caméra"),
+    };
     public PadView(MatchManager match) => m = match;
+    public bool Capturing => action >= 0;
 
     public void Draw(float y)
     {
         var s = m.settings;
-        if (s.bindings == null || s.bindings.Length != 13) s.bindings = PadReader.Defaults();
-        var d = PadReader.Get(0, s.device);
-        int step = m.focus.Cycle(y, "Action", Name(action) + " : " + PadReader.Label(s.bindings[action]));
-        action = Widgets.Wrap(action + step, 13);
-        if (m.focus.Button(y + 34, capturing ? "Appuyez sur un bouton..." : "Réaffecter")) { capturing = true; armed = false; }
-        Capture(d);
-
-        // Position de chaque bouton, dans l'ordre de PadReader.Buttons().
-        Vector2[] at = { new Vector2(150, 110), new Vector2(190, 82), new Vector2(110, 82), new Vector2(150, 54),
-            new Vector2(-170, 28), new Vector2(150, 28), new Vector2(-170, 2), new Vector2(150, 2),
-            new Vector2(-55, 50), new Vector2(25, 50), new Vector2(-150, 82), new Vector2(40, 100) };
-        var names = PadReader.Buttons();
-        float cx = Screen.width / 2f - 20, top = y + 76;
-        for (int i = 0; i < names.Length; i++)
+        if (s.padMap == null || s.padMap.Length != 13) s.padMap = PadReader.Defaults();
+        for (int i = 0; i < actions.Length; i++)
         {
-            var old = GUI.color;
-            if (PadReader.Control(d, names[i])?.isPressed == true) GUI.color = Color.green;
-            else if (s.bindings[action] == names[i]) GUI.color = Color.yellow;
-            GUI.Box(new Rect(cx + at[i].x, top + at[i].y, 42, 24), PadReader.Label(names[i]));
-            GUI.color = old;
+            int id = (int)actions[i].id;
+            var rect = new Rect(Screen.width / 2f - 260 + i % 2 * 265, y + i / 2 * 34, 250, 28);
+            string value = action == id ? "appuyez..." : PadReader.Label(s.padMap[id]);
+            if (m.focus.Button(rect, actions[i].name + " : " + value) && action < 0) { action = id; armed = false; }
         }
+        Capture();
     }
 
-    void Capture(UnityEngine.InputSystem.InputDevice d)
+    void Capture()
     {
-        if (!capturing) return;
+        if (action < 0) return;
+        var d = PadReader.Get(0, m.settings.device);
+        if (d == null) { action = -1; return; }
         string held = null;
         foreach (var name in PadReader.Buttons())
             if (PadReader.Control(d, name)?.isPressed == true) held = name;
-        if (held == null) { armed = true; return; }   // on attend d'abord que tout soit relâché
+        if (held == null) { armed = true; return; }   // attendre que tout soit relâché
         if (!armed) return;
-        var map = m.settings.bindings;
-        // Attaque : passe, tir, centre, gestes. Défense : tacles, saut. Échange en cas de doublon.
+        // Échange en cas de doublon, à l'intérieur de l'attaque ou de la défense.
         bool Defensive(int i) => i >= 4 && i <= 6;
+        var map = m.settings.padMap;
         for (int i = 0; i < map.Length; i++)
             if (i != action && map[i] == held && Defensive(i) == Defensive(action)) map[i] = map[action];
         map[action] = held;
-        capturing = false;
+        action = -1;
         m.ApplySettings();
     }
-
-    public void Cancel() => capturing = false;
-    public bool Capturing => capturing;
 }

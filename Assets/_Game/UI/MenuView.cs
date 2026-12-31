@@ -98,7 +98,6 @@ public class MenuView
             case GameFlowState.Assists:
                 var s = m.settings;
                 if (Toggle(y, "Passes assistées", s.assistPass)) { s.assistPass = !s.assistPass; m.ApplySettings(); }
-                if (Toggle(y += 36, "Tirs assistés", s.assistShot)) { s.assistShot = !s.assistShot; m.ApplySettings(); }
                 if (Toggle(y += 36, "Défense assistée", s.assistDefense)) { s.assistDefense = !s.assistDefense; m.ApplySettings(); }
                 if (Toggle(y += 36, "Récupération assistée", s.assistRecover)) { s.assistRecover = !s.assistRecover; m.ApplySettings(); }
                 if (m.focus.Cycle(y += 36, "Mode défensif", s.defenseMode == 0 ? "Classique" : "Tactique") != 0) { s.defenseMode = 1 - s.defenseMode; m.ApplySettings(); }
@@ -138,7 +137,7 @@ public class MenuView
         if (buttonsPage)
         {
             pad.Draw(y);
-            y += 206;
+            y += 204;
         }
         else
         {
@@ -159,7 +158,7 @@ public class MenuView
         if (m.focus.Button(y += 24, "Réinitialiser"))
         {
             s.device = 0; s.deadLeft = 0.2f; s.deadTrigger = 0.3f; s.invertX = s.invertY = false;
-            s.bindings = PadReader.Defaults(); m.ApplySettings();
+            s.padMap = PadReader.Defaults(); m.ApplySettings();
         }
         y -= 4;
     }

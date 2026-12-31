@@ -3,37 +3,33 @@ using UnityEngine;
 // Défense active : blocage, saut, et posture au sol après un tacle.
 public partial class MatchManager
 {
-    // Renvoie true si le joueur est occupé par un geste défensif.
+    // Le contre est déclenché par le tir adverse (voir AutoBlock) : aucune touche.
     bool Defend(Footballer p, PlayerCommand cmd, float speed)
     {
-        if (p.keeper) return false;
-        // Une passe de son équipe en vol compte comme "à nous" : on ne contre pas son coéquipier.
-        bool ourBall = Owner != null ? Owner.team == p.team : lastKicker != null && lastKicker.team == p.team;
-        if (!ourBall && Time.time >= p.defendReady)
-        {
-            if (cmd.block) { p.blockUntil = Time.time + config.blockTime; p.kickAt = Time.time; p.defendReady = Time.time + config.defendCooldown; }
-            else if (cmd.jump) { p.jumpUntil = Time.time + config.jumpTime; p.defendReady = Time.time + config.defendCooldown; }
-        }
+        if (p.keeper || Time.time >= p.blockUntil) return false;
         Vector3 toBall = Ball.position - p.transform.position; toBall.y = 0;
+        p.Move(cmd.move, speed * 0.3f);
+        p.facing = toBall.normalized;
+        p.transform.localScale = new Vector3(1.4f, 0.9f, 1.1f);
+        Vector3 v = Ball.isKinematic ? Vector3.zero : Ball.linearVelocity;
+        if (Owner == null && toBall.magnitude < 1.6f && Ball.position.y < 1.2f && v.magnitude > 6f && Vector3.Dot(v, toBall) < 0)
+            Deflect(p, Vector3.Reflect(v, p.facing) * 0.5f);   // contre du pied ou de la jambe
+        return true;
+    }
 
-        if (Time.time < p.blockUntil && !ourBall)
+    void AutoBlock(Footballer shooter, Vector3 dir)
+    {
+        foreach (var p in players)
         {
-            p.Move(cmd.move, speed * 0.3f);
-            p.facing = toBall.normalized;
-            p.transform.localScale = new Vector3(1.6f, 0.85f, 1.1f);
-            Vector3 v = Ball.isKinematic ? Vector3.zero : Ball.linearVelocity;
-            if (Owner == null && toBall.magnitude < 1.6f && v.magnitude > 6f && Vector3.Dot(v, toBall) < 0)
-                Deflect(p, Vector3.Reflect(v, p.facing) * 0.5f);
-            return true;
+            if (p.team == shooter.team || p.keeper || Time.time < p.stunUntil || Time.time < p.defendReady) continue;
+            Vector3 rel = p.transform.position - shooter.transform.position; rel.y = 0;
+            float along = Vector3.Dot(rel, dir);
+            if (along < 0 || along > 14f || (rel - dir * along).magnitude > config.autoBlockRange) continue;
+            if (Random.value > config.autoBlockChance) continue;
+            p.blockUntil = Time.time + config.blockTime;
+            p.defendReady = Time.time + config.defendCooldown;
+            p.kickAt = Time.time;
         }
-        if (Time.time < p.jumpUntil)
-        {
-            p.Move(cmd.move, speed * 0.6f);
-            if (Owner == null && toBall.magnitude < 1.4f && Ball.position.y > 0.5f)   // coup de tête
-                Deflect(p, new Vector3(Dir(p.team), 0.1f, Random.Range(-0.3f, 0.3f)).normalized * 12f);
-            return true;
-        }
-        return false;
     }
 
     void Deflect(Footballer p, Vector3 velocity)

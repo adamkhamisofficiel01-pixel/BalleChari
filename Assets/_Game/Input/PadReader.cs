@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-public enum PadButton { Pass, Shoot, Cross, Sprint, Tackle, Slide, Jump, Nutmeg, Skill, Special, Change, View, Start }
+public enum PadButton { Pass, Shoot, Cross, Sprint, Tackle, Slide, Press, Nutmeg, Skill, Special, Change, View, Start }
 
 public static class PadReader
 {
     // Deux actions de contextes différents (attaque / défense) peuvent partager un bouton.
     public static string[] Defaults() => new[] { "buttonSouth", "buttonWest", "buttonEast", "rightTrigger",
-        "buttonWest", "buttonEast", "buttonNorth", "buttonNorth", "rightShoulder", "leftTrigger", "leftShoulder", "select", "start" };
+        "buttonWest", "buttonEast", "buttonSouth", "buttonNorth", "rightShoulder", "leftTrigger", "leftShoulder", "select", "start" };
     public static string[] Buttons() => new[] { "buttonSouth", "buttonEast", "buttonWest", "buttonNorth", "leftShoulder",
         "rightShoulder", "leftTrigger", "rightTrigger", "select", "start", "leftStickPress", "rightStickPress" };
     public static string Label(string control)
@@ -49,7 +49,7 @@ public static class PadReader
 
     public static ButtonControl Button(InputDevice d, PadButton b, GameSettingsData s = null)
     {
-        var map = s != null && s.bindings != null && s.bindings.Length == 13 ? s.bindings : Defaults();
+        var map = s != null && s.padMap != null && s.padMap.Length == 13 ? s.padMap : Defaults();
         return Control(d, map[(int)b]);
     }
 
