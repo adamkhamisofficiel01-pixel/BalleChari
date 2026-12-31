@@ -124,8 +124,10 @@ public class MenuView
         int q = m.focus.Cycle(y += 34, "Graphismes", QualitySettings.names[QualitySettings.GetQualityLevel()]);
         if (q != 0) QualitySettings.SetQualityLevel(Widgets.Wrap(QualitySettings.GetQualityLevel() + q, QualitySettings.names.Length), true);
         if (d != 0 || f != 0 || a != 0 || r != 0) m.ApplySettings();
-        if (m.focus.Button(y += 36, "Calibrage manette")) Next(GameFlowState.Calibration);
-        if (m.focus.Button(y += 42, "Assistances IA")) Next(GameFlowState.Assists);
+        if (Toggle(y += 34, "Secousse réduite", s.reduceShake)) { s.reduceShake = !s.reduceShake; m.ApplySettings(); }
+        y += 36;
+        if (m.focus.Button(new Rect(Screen.width / 2f - 260, y, 255, 34), "Calibrage manette")) Next(GameFlowState.Calibration);
+        if (m.focus.Button(new Rect(Screen.width / 2f + 5, y, 255, 34), "Assistances IA")) Next(GameFlowState.Assists);
     }
 
     bool Toggle(float y, string label, bool on) => m.focus.Cycle(y, label, on ? "Activé" : "Désactivé") != 0;

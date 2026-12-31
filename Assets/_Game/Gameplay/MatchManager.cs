@@ -101,6 +101,7 @@ public partial class MatchManager : MonoBehaviour
     void NewMatch()
     {
         StopReplay();
+        charging = null; punchAt = -9f;
         score = new Score();
         scorers.Clear(); played = 0; message = "";
         half = 1;
@@ -189,6 +190,8 @@ public partial class MatchManager : MonoBehaviour
         UpdatePreview();
         if (!paused) features.ForEach(x => x.Tick());
         WatchEnd();
+        PowerSignal();
+        PassHint();
         PlayReplay();
         focus.Poll();
         sound.paused = paused;
@@ -235,6 +238,7 @@ public partial class MatchManager : MonoBehaviour
             if (Time.time < p.stunUntil) { p.Move(Vector3.zero, 0); continue; }
             if (p.keeper && Dive(p)) continue;
             p.transform.localScale = Vector3.one;
+            if (Winding(p, cmd)) continue;
             if (TryAerial(p, AutoAerial(p, cmd))) continue;
             if (Defend(p, cmd, isHuman ? config.playerSpeed : config.aiSpeed)) continue;
             if (TrySkill(p, cmd)) continue;
@@ -368,21 +372,12 @@ public partial class MatchManager : MonoBehaviour
         int mode = human ? settings.passMode : 2;
         if (!shoot && mode > 0)
         {
-            // Passe vers le coéquipier le mieux placé dans la direction du regard.
-            float best = float.MinValue; float forward = Dir(p.team);
-            foreach (var mate in players)
+            var mate = BestMate(p);
+            if (mate != null)
             {
-                if (mate.team != p.team || mate == p || mate.keeper) continue;
                 Vector3 to = mate.transform.position - p.transform.position;
-                float s = Vector3.Dot(to.normalized, p.facing) * 10 + to.x * forward * 0.3f - to.magnitude * 0.2f;
-                foreach (var o in players)
-                {
-                    if (o.team == p.team) continue;
-                    Vector3 rel = o.transform.position - p.transform.position;
-                    float t = Mathf.Clamp01(Vector3.Dot(rel, to) / to.sqrMagnitude);
-                    if ((rel - to * t).magnitude < 1.2f) s -= 6f;   // risque d'interception
-                }
-                if (s > best) { best = s; dir = to + mate.body.linearVelocity * (to.magnitude / 16f); reach = dir.magnitude; }
+                dir = to + mate.body.linearVelocity * (to.magnitude / 16f);   // dans la course
+                reach = dir.magnitude;
             }
         }
         dir.y = 0; dir.Normalize();

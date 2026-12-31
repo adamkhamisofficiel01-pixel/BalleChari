@@ -10,7 +10,7 @@ public class CameraRig : MonoBehaviour
     {
         ("Street PSP", 26, 13, 0.85f), ("Large 2J", 42, 22, 0.35f), ("Haute", 32, 37, 0.4f),
     };
-    float zoom;
+    float zoom, baseFov = 55;
     Vector3 target, speed;
 
     void LateUpdate()
@@ -48,7 +48,8 @@ public class CameraRig : MonoBehaviour
         transform.position = target + new Vector3(0, v.height - 1.5f, -v.dist);
         transform.LookAt(target);
         float fov = 52 + match.settings.fov + zoom + Mathf.Clamp(velocity.magnitude * 0.3f, 0, 8) + match.PlayerSpread * 0.6f;
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Clamp(fov, 30, 80), 4 * Time.unscaledDeltaTime);
+        baseFov = Mathf.Lerp(baseFov, Mathf.Clamp(fov, 30, 80), 4 * Time.unscaledDeltaTime);
+        cam.fieldOfView = baseFov - match.Punch * 9f;   // zoom Power Shot
     }
 
     void OnGUI()

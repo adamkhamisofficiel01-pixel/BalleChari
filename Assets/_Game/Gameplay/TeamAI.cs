@@ -50,33 +50,11 @@ public static class TeamAI
         }
         else
         {
-            target = p.home + new Vector3(ball.x * 0.6f, 0, ball.z * 0.25f);
-            var mates = m.players.FindAll(o => o.team == p.team && !o.keeper);
-            var rivals = m.players.FindAll(o => o.team != p.team && !o.keeper);
-            if (owner != null && owner.team != p.team)
-            {
-                // Marquage : se placer entre son adversaire et son propre but.
-                var rival = Flat(rivals[mates.IndexOf(p) % rivals.Count].transform.position);
-                target = rival + (-goal - rival).normalized * 1.5f;
-            }
-            else
-            {
-                // Démarquage : s'écarter de l'adversaire le plus proche.
-                foreach (var r in rivals)
-                {
-                    Vector3 away = target - Flat(r.transform.position);
-                    if (away.magnitude < 3f) target += (away.normalized + Vector3.forward * Mathf.Sign(away.z)) * 2f;
-                }
-                target.z = Mathf.Clamp(target.z, -cfg.width / 2 + 1, cfg.width / 2 - 1);
-            }
+            target = TeamShape.Target(p, m, ball);
+            // Pas de meute sur un ballon libre au sol.
+            if (owner == null && m.Ball.position.y < 0.7f && m.LastTeam != p.team && Vector3.Distance(target, ball) < 4f)
+                target = ball + (p.home - ball).normalized * 4f;
         }
-
-        // Appels : un joueur sur deux se projette quand son équipe a le ballon.
-        if (!p.keeper && owner != null && owner.team == p.team && m.players.IndexOf(p) % 2 == 0)
-            target.x = Mathf.Clamp(target.x + dir * 5f, -cfg.length / 2 + 2, cfg.length / 2 - 3);
-        // Les autres gardent leurs distances : pas de meute sur un ballon libre.
-        if (!p.keeper && owner == null && target != ball && Vector3.Distance(target, ball) < 5f)
-            target = ball + (p.home - ball).normalized * 5f;
         Vector3 d = target - Flat(p.transform.position);
         c.move = Vector3.ClampMagnitude(d, 1f);
         c.sprint |= !Easy(p, m) && d.magnitude > 6f && p.stamina > 0.4f;

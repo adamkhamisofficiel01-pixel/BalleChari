@@ -21,7 +21,7 @@ public class HudView
             GUI.color = m.catalog.jerseys[setup.jersey[t]].field;
             if (m.style[t].Value > 0) GUI.DrawTexture(new Rect(x + 2, 57, 1.96f * m.style[t].Value, 20), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(x, 82, 220, 24), m.style[t].Full ? "TIR SPÉCIAL PRÊT !" : m.catalog.captains[setup.captain[t]].name);
+            GUI.Label(new Rect(x, 82, 220, 24), m.style[t].Full ? (Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.5f ? "POWER SHOT PRÊT !" : "") : m.catalog.captains[setup.captain[t]].name);
         }
 
         float line = Screen.height - 56;

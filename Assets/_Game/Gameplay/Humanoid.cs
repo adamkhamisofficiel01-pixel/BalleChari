@@ -7,7 +7,13 @@ public class Humanoid : MonoBehaviour, IPlayerVisual
     Transform root, legL, legR, armL, armR;
     Animator animator;
     Vector3 last;
-    float phase, speed, kickSeen, armsUntil;
+    float phase, speed, kickSeen, armsUntil, windupUntil;
+
+    public void PowerShot(float windup)
+    {
+        if (animator != null) animator.SetTrigger("PowerShot");
+        windupUntil = Time.time + windup;
+    }
 
     public void Aerial(AerialKind kind)
     {
@@ -91,6 +97,11 @@ public class Humanoid : MonoBehaviour, IPlayerVisual
         legR.localRotation = Quaternion.Euler(Time.time - player.kickAt < 0.22f ? -75f : -swing, 0, 0);
         armL.localRotation = Quaternion.Euler(-swing * 0.8f, 0, -10);
         armR.localRotation = Quaternion.Euler(swing * 0.8f, 0, 10);
+        if (Time.time < windupUntil)   // élan : jambe armée loin derrière
+        {
+            legR.localRotation = Quaternion.Euler(80, 0, 0);
+            armL.localRotation = Quaternion.Euler(-60, 0, -40);
+        }
         if (Time.time < armsUntil) { armL.localRotation = Quaternion.Euler(0, 0, -75); armR.localRotation = Quaternion.Euler(0, 0, 75); }
     }
 }

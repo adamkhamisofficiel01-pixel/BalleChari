@@ -13,10 +13,7 @@ public partial class MatchManager
 
         if (cmd.special && style[p.team].Full)
         {
-            style[p.team].Reset();
-            Kick(p, true);
-            Ball.linearVelocity = Ball.linearVelocity.normalized * config.specialSpeed;
-            specialUntil = Time.time + 1f;
+            StartPowerShot(p);
             return true;
         }
         if (Time.time < p.skillReady) return false;

@@ -27,5 +27,6 @@ public class MatchConfig
     public float passArrivalSoft = 5f, passArrivalHard = 11f, passMaxSpeed = 34f;
     public float crossMinSpeed = 9f, crossMaxSpeed = 22f, crossMinLift = 5f, crossMaxLift = 8f;
     public float aerialChance = 0.7f, easyChaseRange = 5f;
+    public float powerWindup = 0.35f;          // élan du Power Shot (secondes)
     public float controlRadius = 1.1f, protectTime = 0.8f;
 }

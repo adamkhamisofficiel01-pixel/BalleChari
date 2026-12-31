@@ -64,7 +64,7 @@ public partial class MatchManager
         StyleCursor();
     }
 
-    void OnApplicationQuit() => settings?.Save();
+    void OnApplicationQuit() { rumbling?.ResetHaptics(); settings?.Save(); }
 
     // Indicateur du joueur contrôlé.
     void StyleCursor()
@@ -100,6 +100,8 @@ public partial class MatchManager
         settings.Save();
         features.ForEach(f => f.ResetState());
         StopReplay();
+        charging = null; punchAt = -9f;
+        rumbling?.ResetHaptics();
         state = State.Menu;
         router.Reset();
         if (screen != GameFlowState.Home) { router.Go(GameFlowState.Play); router.Go(screen); }
